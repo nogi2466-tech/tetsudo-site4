@@ -56,7 +56,7 @@ body {
 header {
   position:relative;
   background:linear-gradient(135deg, #0a2540 0%, #0d47a1 55%, #0066cc 100%);
-  padding:16px 110px 16px 20px;
+  padding:16px 104px;
   text-align:center;
   font-size:21px;
   font-weight:800;
@@ -614,7 +614,12 @@ body.light .welcome-link {
 @media (max-width: 640px) {
   header {
     font-size:18px;
-    padding:14px 96px 14px 14px;
+    padding:14px 86px;
+  }
+  .notif-btn {
+    right:10px;
+    padding:6px 10px;
+    font-size:12px;
   }
   .item {
     flex-direction:column;
