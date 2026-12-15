@@ -7,66 +7,72 @@
 
 <style>
 :root {
-  --color-keio:#8e44ad;
-  --color-jr:#27ae60;
-  --color-ote:#e74c3c;
-  --color-chika:#2980b9;
-  --color-etc:#7f8c8d;
-  --color-material:#e67e22;
-  --color-data:#f1c40f;
-  --color-fav:#ff8800;
+  --color-keio:#9b59b6;
+  --color-jr:#2ecc71;
+  --color-ote:#ff5252;
+  --color-chika:#2196f3;
+  --color-etc:#90a4ae;
+  --color-material:#ff9800;
+  --color-data:#ffd54f;
+  --color-fav:#ff7043;
+
+  --bg-main:#0b0f17;
+  --bg-surface:#131a26;
+  --bg-elevated:#1b2434;
+  --bg-input:#222d42;
+  --text-main:#f1f5f9;
+  --text-muted:#94a3b8;
+  --border-subtle:rgba(148, 163, 184, 0.16);
+  --accent-blue:#1d8cf8;
+  --accent-blue-dark:#0f5ec2;
+  --shadow-card:0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+body.light {
+  --bg-main:#eef2f7;
+  --bg-surface:#ffffff;
+  --bg-elevated:#f8fafc;
+  --bg-input:#e9eef5;
+  --text-main:#0f172a;
+  --text-muted:#475569;
+  --border-subtle:rgba(15, 23, 42, 0.12);
+  --shadow-card:0 8px 22px rgba(15, 23, 42, 0.08);
+}
+
+* {
+  box-sizing:border-box;
 }
 
 body {
   margin:0;
-  background:#0f0f0f;
-  color:#eee;
-  font-family:system-ui;
+  background:var(--bg-main);
+  color:var(--text-main);
+  font-family:"Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, -apple-system, sans-serif;
   overflow-x:hidden;
+  transition:background-color 0.25s ease, color 0.25s ease;
 }
 
-body.light {
-  background:#f5f5f5;
-  color:#222;
-}
-body.light .card,
-body.light .item,
-body.light .modal {
-  background:#fff;
-  color:#222;
-}
-body.light .nav {
-  background:#e0e0e0;
-}
-body.light .nav button {
-  background:#ccc;
-  color:#222;
-}
-body.light .nav button.active {
-  background:#0099ff;
-  color:#fff;
-}
-body.light .modal input,
-body.light .modal textarea,
-body.light .modal select,
-body.light .card input,
-body.light .card select {
-  background:#ececec;
-  color:#222;
-}
-body.light .notif-table th,
-body.light .notif-table td {
-  border-bottom:1px solid #ddd;
-}
-
+/* 鉄道案内ボード風ヘッダー */
 header {
   position:relative;
-  background:#0066cc;
-  padding:14px 16px;
+  background:linear-gradient(135deg, #0a2540 0%, #0d47a1 55%, #0066cc 100%);
+  padding:16px 110px 16px 20px;
   text-align:center;
-  font-size:20px;
-  font-weight:bold;
+  font-size:21px;
+  font-weight:800;
+  letter-spacing:0.06em;
   color:#fff;
+  box-shadow:0 4px 18px rgba(0, 0, 0, 0.3);
+  border-bottom:3px solid #38bdf8;
+}
+
+.header-sub {
+  display:block;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:0.14em;
+  opacity:0.8;
+  margin-top:2px;
 }
 
 .notif-btn {
@@ -74,204 +80,366 @@ header {
   right:14px;
   top:50%;
   transform:translateY(-50%);
-  background:#004c99;
+  background:rgba(255, 255, 255, 0.14);
+  backdrop-filter:blur(8px);
   color:#fff;
-  border:1px solid rgba(255,255,255,0.35);
-  border-radius:8px;
-  padding:6px 12px;
-  font-size:14px;
-  font-weight:bold;
+  border:1px solid rgba(255, 255, 255, 0.35);
+  border-radius:999px;
+  padding:7px 14px;
+  font-size:13px;
+  font-weight:700;
   display:flex;
   align-items:center;
   gap:6px;
+  transition:background-color 0.2s ease, transform 0.15s ease;
+}
+
+.notif-btn:hover {
+  background:rgba(255, 255, 255, 0.24);
+  transform:translateY(-50%) scale(1.03);
 }
 
 .notif-badge {
-  background:#ff4444;
+  background:#ff3b30;
   color:#fff;
   font-size:11px;
-  font-weight:bold;
-  padding:1px 6px;
+  font-weight:800;
+  padding:1px 7px;
   border-radius:999px;
+  box-shadow:0 2px 6px rgba(255, 59, 48, 0.5);
 }
 
+/* 路線・カテゴリナビゲーション */
 .nav {
   display:flex;
-  gap:10px;
-  padding:14px;
-  background:#1a1a1a;
+  gap:8px;
+  padding:12px 16px;
+  background:var(--bg-surface);
+  border-bottom:1px solid var(--border-subtle);
   justify-content:center;
   flex-wrap:wrap;
+  position:sticky;
+  top:0;
+  z-index:50;
+  backdrop-filter:blur(10px);
 }
 
 .nav button {
-  padding:10px 18px;
-  border:none;
-  border-radius:8px;
+  padding:8px 16px;
+  border:1px solid rgba(255, 255, 255, 0.14);
+  border-radius:999px;
   cursor:pointer;
   color:#fff;
-  font-size:15px;
+  font-size:14px;
+  font-weight:700;
   flex-shrink:1;
+  transition:transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
-#nav-all { background:#555; }
+.nav button:hover {
+  transform:translateY(-1px);
+  filter:brightness(1.08);
+}
+
+#nav-all { background:#475569; }
 #nav-keio { background:var(--color-keio); }
-#nav-jr { background:var(--color-jr); }
+#nav-jr { background:var(--color-jr); color:#062814; }
 #nav-ote { background:var(--color-ote); }
 #nav-chika { background:var(--color-chika); }
-#nav-etc { background:var(--color-etc); }
-#nav-material { background:var(--color-material); }
-#nav-data { background:var(--color-data); color:#000; }
-#nav-fav { background:var(--color-fav); }
-#nav-settings { background:#444; }
+#nav-etc { background:var(--color-etc); color:#0f172a; }
+#nav-material { background:var(--color-material); color:#1f1200; }
+#nav-data { background:var(--color-data); color:#1f1800; }
+#nav-fav { background:var(--color-fav); color:#1f0a00; }
+#nav-settings { background:#334155; }
 
 .nav button.active {
-  outline:3px solid #fff;
+  box-shadow:0 0 0 2px var(--bg-main), 0 0 0 4px #38bdf8, 0 6px 14px rgba(56, 189, 248, 0.35);
+  transform:translateY(-1px);
 }
 
-.section { display:none; padding:16px; }
+.section {
+  display:none;
+  padding:18px 16px 36px;
+  max-width:980px;
+  margin:0 auto;
+}
 .section.active { display:block; }
 
-.item {
-  background:#1c1c1c;
-  padding:18px;
+/* 検索バー */
+#searchInput {
+  width:100%;
+  padding:12px 16px;
+  margin-bottom:16px;
   border-radius:12px;
+  border:1px solid var(--border-subtle);
+  background:var(--bg-surface);
+  color:var(--text-main);
+  font-size:15px;
+  box-shadow:var(--shadow-card);
+  outline:none;
+  transition:border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#searchInput:focus {
+  border-color:#38bdf8;
+  box-shadow:0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+
+#searchInput::placeholder {
+  color:var(--text-muted);
+}
+
+/* URLカード（駅名標・行先表示風） */
+.item {
+  background:var(--bg-surface);
+  padding:18px 20px;
+  border-radius:14px;
   margin-bottom:14px;
   display:flex;
   justify-content:space-between;
-  gap:12px;
-  border-left:6px solid #444;
+  align-items:flex-start;
+  gap:14px;
+  border:1px solid var(--border-subtle);
+  border-left:7px solid #64748b;
   width:100%;
-  box-sizing:border-box;
   cursor:pointer;
+  box-shadow:var(--shadow-card);
+  transition:transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.item:hover {
+  transform:translateY(-2px);
+  box-shadow:0 14px 30px rgba(0, 0, 0, 0.42);
+}
+
+body.light .item:hover {
+  box-shadow:0 12px 26px rgba(15, 23, 42, 0.14);
 }
 
 .item-title {
-  font-size:26px;
-  font-weight:bold;
+  font-size:23px;
+  font-weight:800;
   text-align:left;
+  line-height:1.3;
+  letter-spacing:0.01em;
 }
 
 .item-detail {
-  font-size:16px;
+  font-size:15px;
   margin-top:10px;
-  line-height:1.6;
+  line-height:1.65;
+  color:var(--text-main);
+  opacity:0.92;
 }
 
 .item-category {
-  font-size:14px;
-  opacity:0.9;
-  margin-top:8px;
+  display:inline-block;
+  font-size:12px;
+  font-weight:700;
+  margin-top:12px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:var(--bg-elevated);
+  color:var(--text-muted);
+  border:1px solid var(--border-subtle);
 }
 
 .visibility-badge {
   display:inline-block;
-  margin-left:8px;
-  padding:2px 8px;
-  border-radius:6px;
-  font-size:12px;
-  font-weight:bold;
-  background:#333;
+  vertical-align:middle;
+  margin-left:10px;
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:800;
+  background:#0284c7;
   color:#fff;
+  letter-spacing:0.04em;
 }
 
 .item-buttons {
   display:flex;
   flex-direction:column;
-  gap:6px;
-  min-width:110px;
+  gap:8px;
+  min-width:118px;
+}
+
+.item-buttons select {
+  padding:7px 10px;
+  border-radius:8px;
+  border:1px solid var(--border-subtle);
+  background:var(--bg-input);
+  color:var(--text-main);
+  font-size:13px;
+  font-weight:700;
+  outline:none;
 }
 
 button {
   cursor:pointer;
+  font-family:inherit;
+  transition:filter 0.15s ease, transform 0.12s ease;
 }
 
-.primary { background:#0099ff; color:#fff; border:none; padding:8px 12px; border-radius:6px; }
-.gray { background:#444; color:#fff; border:none; padding:8px 12px; border-radius:6px; }
-.danger { background:#c33; color:#fff; border:none; padding:8px 12px; border-radius:6px; }
+button:hover {
+  filter:brightness(1.08);
+}
 
+button:active {
+  transform:scale(0.98);
+}
+
+.primary {
+  background:linear-gradient(135deg, #0099ff, #0066cc);
+  color:#fff;
+  border:none;
+  padding:9px 14px;
+  border-radius:8px;
+  font-weight:700;
+  font-size:14px;
+}
+
+.gray {
+  background:var(--bg-elevated);
+  color:var(--text-main);
+  border:1px solid var(--border-subtle);
+  padding:9px 14px;
+  border-radius:8px;
+  font-weight:700;
+  font-size:14px;
+}
+
+.danger {
+  background:linear-gradient(135deg, #ef4444, #b91c1c);
+  color:#fff;
+  border:none;
+  padding:9px 14px;
+  border-radius:8px;
+  font-weight:700;
+  font-size:14px;
+}
+
+/* 設定カード */
 .card {
-  background:#1c1c1c;
-  padding:16px;
-  border-radius:12px;
+  background:var(--bg-surface);
+  padding:20px;
+  border-radius:14px;
   margin-bottom:16px;
+  border:1px solid var(--border-subtle);
+  box-shadow:var(--shadow-card);
+}
+
+.card h3 {
+  margin:0 0 12px;
+  font-size:17px;
+  font-weight:800;
+  padding-left:10px;
+  border-left:4px solid #38bdf8;
 }
 
 .card input,
 .card select {
-  padding:10px;
+  padding:10px 12px;
   border-radius:8px;
-  border:none;
-  background:#2a2a2a;
-  color:#fff;
+  border:1px solid var(--border-subtle);
+  background:var(--bg-input);
+  color:var(--text-main);
   font-size:15px;
   margin-right:8px;
   margin-bottom:8px;
+  outline:none;
 }
 
+.card input:focus,
+.card select:focus {
+  border-color:#38bdf8;
+}
+
+/* モーダル */
 .modal-bg {
   position:fixed;
   inset:0;
-  background:#000a;
+  background:rgba(4, 8, 15, 0.72);
+  backdrop-filter:blur(5px);
   display:none;
   align-items:center;
   justify-content:center;
   z-index:1000;
+  padding:14px;
 }
 
 .modal {
-  background:#1c1c1c;
-  padding:20px;
-  border-radius:14px;
-  width:90%;
-  max-width:420px;
-  box-sizing:border-box;
-  max-height:85vh;
+  background:var(--bg-surface);
+  padding:22px;
+  border-radius:16px;
+  width:100%;
+  max-width:440px;
+  border:1px solid var(--border-subtle);
+  box-shadow:0 20px 50px rgba(0, 0, 0, 0.55);
+  max-height:86vh;
   overflow-y:auto;
 }
 
+.modal h3 {
+  margin:0 0 14px;
+  font-size:18px;
+  font-weight:800;
+}
+
 .modal.notif-modal {
-  max-width:720px;
+  max-width:740px;
 }
 
 .modal input,
 .modal textarea,
 .modal select {
-  width:calc(100% - 20px);
-  margin-left:10px;
-  margin-right:10px;
-  padding:12px;
-  border-radius:8px;
-  border:none;
-  background:#2a2a2a;
-  color:#fff;
+  width:100%;
+  padding:12px 14px;
+  border-radius:10px;
+  border:1px solid var(--border-subtle);
+  background:var(--bg-input);
+  color:var(--text-main);
   font-size:15px;
   margin-bottom:12px;
-  box-sizing:border-box;
+  outline:none;
+}
+
+.modal input:focus,
+.modal textarea:focus,
+.modal select:focus {
+  border-color:#38bdf8;
 }
 
 textarea {
   min-height:120px;
   resize:none;
+  font-family:inherit;
 }
 
 .modal-buttons {
   display:flex;
   justify-content:flex-end;
   gap:10px;
+  margin-top:6px;
 }
 
 .welcome-text {
   font-size:15px;
-  line-height:1.7;
+  line-height:1.75;
   margin:10px 0 18px;
   white-space:pre-line;
+  background:var(--bg-elevated);
+  padding:14px 16px;
+  border-radius:12px;
+  border:1px solid var(--border-subtle);
 }
 
 .notif-table-wrap {
   width:100%;
   overflow-x:auto;
   margin:12px 0 16px;
+  border-radius:10px;
+  border:1px solid var(--border-subtle);
 }
 
 .notif-table {
@@ -283,14 +451,20 @@ textarea {
 
 .notif-table th,
 .notif-table td {
-  padding:10px 8px;
-  border-bottom:1px solid #333;
+  padding:11px 10px;
+  border-bottom:1px solid var(--border-subtle);
   vertical-align:top;
 }
 
 .notif-table th {
-  opacity:0.85;
+  background:var(--bg-elevated);
+  color:var(--text-muted);
+  font-weight:700;
   white-space:nowrap;
+}
+
+.notif-table tr:last-child td {
+  border-bottom:none;
 }
 
 .notif-diff {
@@ -302,30 +476,53 @@ textarea {
 
 .notif-arrow {
   align-self:center;
-  font-weight:bold;
-  opacity:0.8;
+  font-weight:800;
+  color:#38bdf8;
 }
 
 .tag-add {
   display:inline-block;
-  padding:2px 8px;
-  border-radius:6px;
-  background:#27ae60;
+  padding:3px 9px;
+  border-radius:999px;
+  background:#16a34a;
   color:#fff;
   font-size:12px;
-  font-weight:bold;
+  font-weight:800;
   white-space:nowrap;
 }
 
 .tag-update {
   display:inline-block;
-  padding:2px 8px;
-  border-radius:6px;
-  background:#0099ff;
+  padding:3px 9px;
+  border-radius:999px;
+  background:#0284c7;
   color:#fff;
   font-size:12px;
-  font-weight:bold;
+  font-weight:800;
   white-space:nowrap;
+}
+
+@media (max-width: 640px) {
+  header {
+    font-size:18px;
+    padding:14px 96px 14px 14px;
+  }
+  .item {
+    flex-direction:column;
+  }
+  .item-buttons {
+    width:100%;
+    flex-direction:row;
+    flex-wrap:wrap;
+  }
+  .item-buttons select,
+  .item-buttons button {
+    flex:1;
+    min-width:80px;
+  }
+  .item-title {
+    font-size:20px;
+  }
 }
 </style>
 </head>
@@ -333,6 +530,7 @@ textarea {
 
 <header>
   <span>tetsudo-site4</span>
+  <span class="header-sub">RAILWAY URL &amp; ARCHIVE BOARD</span>
   <button class="notif-btn" onclick="openNotifModal()">
     <span>通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
@@ -354,8 +552,7 @@ textarea {
 
 <section id="section-urls" class="section active">
   <input id="searchInput" placeholder="タイトル検索"
-         oninput="searchTitle()"
-         style="width:100%; padding:10px; margin-bottom:12px; border-radius:8px; border:none; font-size:16px; box-sizing:border-box;">
+         oninput="searchTitle()">
 
   <div id="urlList"></div>
 </section>
@@ -408,7 +605,7 @@ textarea {
 <!-- 通知ポップアップ -->
 <div id="notifModalBg" class="modal-bg">
   <div class="modal notif-modal">
-    <h3 style="margin-top:0;">直近1週間の追加・更新履歴</h3>
+    <h3>直近1週間の追加・更新履歴</h3>
     <div class="notif-table-wrap">
       <table class="notif-table">
         <thead>
@@ -692,7 +889,7 @@ function categoryBorderColor(cat){
     "材料":"var(--color-material)",
     "資料":"var(--color-data)",
     "よく使う":"var(--color-fav)"
-  }[cat] || "#444";
+  }[cat] || "#64748b";
 }
 
 /* URL描画 */
