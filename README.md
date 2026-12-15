@@ -46,6 +46,14 @@ body.light .nav button.active {
   background:#0099ff;
   color:#fff;
 }
+body.light .modal input,
+body.light .modal textarea,
+body.light .modal select,
+body.light .card input,
+body.light .card select {
+  background:#ececec;
+  color:#222;
+}
 
 header {
   background:#0066cc;
@@ -100,9 +108,11 @@ header {
   margin-bottom:14px;
   display:flex;
   justify-content:space-between;
+  gap:12px;
   border-left:6px solid #444;
   width:100%;
   box-sizing:border-box;
+  cursor:pointer;
 }
 
 .item-title {
@@ -123,20 +133,49 @@ header {
   margin-top:8px;
 }
 
+.visibility-badge {
+  display:inline-block;
+  margin-left:8px;
+  padding:2px 8px;
+  border-radius:6px;
+  font-size:12px;
+  font-weight:bold;
+  background:#333;
+  color:#fff;
+}
+
 .item-buttons {
   display:flex;
   flex-direction:column;
   gap:6px;
+  min-width:110px;
 }
-.primary { background:#0099ff; color:#fff; border:none; padding:8px; border-radius:6px; }
-.gray { background:#444; color:#fff; border:none; padding:8px; border-radius:6px; }
-.danger { background:#c33; color:#fff; border:none; padding:8px; border-radius:6px; }
+
+button {
+  cursor:pointer;
+}
+
+.primary { background:#0099ff; color:#fff; border:none; padding:8px 12px; border-radius:6px; }
+.gray { background:#444; color:#fff; border:none; padding:8px 12px; border-radius:6px; }
+.danger { background:#c33; color:#fff; border:none; padding:8px 12px; border-radius:6px; }
 
 .card {
   background:#1c1c1c;
   padding:16px;
   border-radius:12px;
   margin-bottom:16px;
+}
+
+.card input,
+.card select {
+  padding:10px;
+  border-radius:8px;
+  border:none;
+  background:#2a2a2a;
+  color:#fff;
+  font-size:15px;
+  margin-right:8px;
+  margin-bottom:8px;
 }
 
 .modal-bg {
@@ -171,6 +210,7 @@ header {
   color:#fff;
   font-size:15px;
   margin-bottom:12px;
+  box-sizing:border-box;
 }
 
 textarea {
@@ -187,7 +227,7 @@ textarea {
 </head>
 <body>
 
-<header>tetsudo-site2</header>
+<header>tetsudo-site4</header>
 
 <div class="nav">
   <button id="nav-all" class="active" onclick="setCategory('all')">すべて</button>
@@ -203,10 +243,9 @@ textarea {
 </div>
 
 <section id="section-urls" class="section active">
-
   <input id="searchInput" placeholder="タイトル検索"
          oninput="searchTitle()"
-         style="width:100%; padding:10px; margin-bottom:12px; border-radius:8px; border:none; font-size:16px;">
+         style="width:100%; padding:10px; margin-bottom:12px; border-radius:8px; border:none; font-size:16px; box-sizing:border-box;">
 
   <div id="urlList"></div>
 </section>
@@ -219,10 +258,11 @@ textarea {
   </div>
 
   <div class="card">
-    <h3>URL追加（パスワード必要）</h3>
+    <h3>URL追加・公開設定（パスワード必要）</h3>
     <input id="passInput" type="password" placeholder="パスワードを入力">
     <button class="primary" onclick="checkPass()">認証</button>
     <button id="openAddBtn" class="gray" style="display:none;" onclick="openAddModal()">新規追加画面を開く</button>
+    <div id="passAuthStatus" style="margin-top:8px; font-size:14px;"></div>
   </div>
 
   <div class="card">
@@ -250,12 +290,19 @@ textarea {
       <option value="よく使う">よく使う</option>
     </select>
 
+    <select id="formVisibility">
+      <option value="公開">公開</option>
+      <option value="限定公開">限定公開</option>
+      <option value="非公開">非公開</option>
+    </select>
+
     <div class="modal-buttons">
       <button class="gray" onclick="closeModal()">閉じる</button>
       <button id="modalSubmitBtn" class="primary" onclick="submitModal()">追加する</button>
     </div>
   </div>
 </div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
 import { getDatabase, ref, set, onValue, get } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
@@ -277,7 +324,11 @@ const db = getDatabase();
 const auth = getAuth();
 
 /* ローカルデータ */
-let urls = JSON.parse(localStorage.getItem("urls") || "[]");
+let urls = JSON.parse(localStorage.getItem("urls") || "[]").map(item => ({
+  ...item,
+  visibility: item.visibility || "公開"
+}));
+
 let currentCategory = "all";
 let editIndex = null;
 let isAuthed = false;
@@ -314,7 +365,7 @@ window.showSection = function(name){
     document.getElementById("nav-settings").classList.add("active");
   }else{
     document.getElementById("section-urls").classList.add("active");
-    document.getElementById("nav-all").classList.add("active");
+    document.getElementById(navIdForCategory(currentCategory)).classList.add("active");
   }
 };
 
@@ -322,10 +373,6 @@ window.showSection = function(name){
 window.setCategory = function(cat){
   currentCategory = cat;
   showSection("urls");
-
-  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
-  document.getElementById(navIdForCategory(cat)).classList.add("active");
-
   render();
 };
 
@@ -343,19 +390,31 @@ function categoryBorderColor(cat){
   }[cat] || "#444";
 }
 
+/* 公開状態ごとの表示可否 */
+function canViewVisibility(vis){
+  const visibility = vis || "公開";
+  if(visibility === "公開") return true;
+  if(visibility === "限定公開" || visibility === "非公開") return isAuthed;
+  return false;
+}
+
 /* URL描画 */
 function render(){
   const list = document.getElementById("urlList");
   list.innerHTML = "";
 
-  // 元のインデックス（追加順）を保持したオブジェクトを作成
-  let indexed = urls.map((item, index) => ({ item, index }));
+  let indexed = urls.map((item, index) => ({
+    item: { ...item, visibility: item.visibility || "公開" },
+    index
+  }));
+
+  /* 公開設定フィルタ */
+  indexed = indexed.filter(obj => canViewVisibility(obj.item.visibility));
 
   /* カテゴリ絞り込み */
   if(currentCategory !== "all"){
     indexed = indexed.filter(obj => obj.item.category === currentCategory);
   } else {
-    /* すべて → 「資料」「よく使う」「材料」を除外 */
     const excludedCategories = ["資料", "よく使う", "材料"];
     indexed = indexed.filter(obj => !excludedCategories.includes(obj.item.category));
   }
@@ -365,19 +424,16 @@ function render(){
     indexed = indexed.filter(obj => obj.item.title.includes(searchKeyword));
   }
 
-  /* ソート：タイトル（数値含む50音順） -> 同じ場合は詳細の順 -> さらに同じ場合は追加順 */
+  /* ソート */
   indexed.sort((a, b) => {
-    // 1. タイトル順 (数字順も考慮)
     const titleCmp = a.item.title.localeCompare(b.item.title, "ja", { numeric: true });
     if (titleCmp !== 0) return titleCmp;
 
-    // 2. タイトルが同じ場合は詳細順
     const detailA = a.item.detail || "";
     const detailB = b.item.detail || "";
     const detailCmp = detailA.localeCompare(detailB, "ja", { numeric: true });
     if (detailCmp !== 0) return detailCmp;
 
-    // 3. 詳細も同じ場合は追加順 (元のインデックス順)
     return a.index - b.index;
   });
 
@@ -387,21 +443,30 @@ function render(){
     div.style.borderLeftColor = categoryBorderColor(item.category);
 
     div.addEventListener("click", (e) => {
-      if (e.target.tagName.toLowerCase() === "button") return;
+      if (e.target.tagName.toLowerCase() === "button" || e.target.tagName.toLowerCase() === "select") return;
       window.open(item.url, "_blank");
     });
 
     let buttonsHtml = "";
     if(isAuthed){
       buttonsHtml = `
+        <select aria-label="公開設定" onchange="changeVisibility(${realIndex}, this.value)">
+          <option value="公開" ${item.visibility === "公開" ? "selected" : ""}>公開</option>
+          <option value="限定公開" ${item.visibility === "限定公開" ? "selected" : ""}>限定公開</option>
+          <option value="非公開" ${item.visibility === "非公開" ? "selected" : ""}>非公開</option>
+        </select>
         <button class="gray" onclick="openEditModal(${realIndex})">編集</button>
         <button class="danger" onclick="removeUrl(${realIndex})">削除</button>
       `;
     }
 
+    const badgeHtml = isAuthed || item.visibility !== "公開"
+      ? `<span class="visibility-badge">${item.visibility}</span>`
+      : "";
+
     div.innerHTML = `
       <div class="item-inner" style="width:100%;">
-        <div class="item-title">${item.title}</div>
+        <div class="item-title">${item.title}${badgeHtml}</div>
 
         <div class="item-detail">
           ${(item.detail || "").replace(/\n/g, "<br>")}
@@ -416,11 +481,20 @@ function render(){
   });
 }
 
+/* カードごとの公開設定変更 */
+window.changeVisibility = function(index, visibility){
+  if(!isAuthed) return;
+  urls[index].visibility = visibility;
+  localStorage.setItem("urls", JSON.stringify(urls));
+  render();
+};
+
 /* パスワード認証 */
 window.checkPass = function(){
   if(document.getElementById("passInput").value==="0829"){
     isAuthed = true;
     document.getElementById("openAddBtn").style.display="inline-block";
+    document.getElementById("passAuthStatus").textContent="認証済み：各カードの公開設定・追加・編集・削除が可能です";
     alert("認証成功");
     render();
   }else{
@@ -430,6 +504,10 @@ window.checkPass = function(){
 
 /* モーダル（追加） */
 window.openAddModal = function(){
+  if(!isAuthed){
+    alert("パスワード認証が必要です");
+    return;
+  }
   editIndex=null;
 
   document.getElementById("modalTitle").textContent="新規追加";
@@ -439,12 +517,14 @@ window.openAddModal = function(){
   document.getElementById("formUrl").value="";
   document.getElementById("formDetail").value="";
   document.getElementById("formCategory").value="京王";
+  document.getElementById("formVisibility").value="公開";
 
   document.getElementById("modalBg").style.display="flex";
 };
 
 /* モーダル（編集） */
 window.openEditModal = function(i){
+  if(!isAuthed) return;
   editIndex=i;
   const item=urls[i];
 
@@ -455,6 +535,7 @@ window.openEditModal = function(i){
   document.getElementById("formUrl").value=item.url;
   document.getElementById("formDetail").value=item.detail;
   document.getElementById("formCategory").value=item.category;
+  document.getElementById("formVisibility").value=item.visibility || "公開";
 
   document.getElementById("modalBg").style.display="flex";
 };
@@ -466,17 +547,19 @@ window.closeModal = function(){
 
 /* モーダル送信 */
 window.submitModal = function(){
+  if(!isAuthed) return;
   const title=document.getElementById("formTitle").value.trim();
   const url=document.getElementById("formUrl").value.trim();
   const detail=document.getElementById("formDetail").value.trim();
   const category=document.getElementById("formCategory").value;
+  const visibility=document.getElementById("formVisibility").value;
 
   if(!title || !url){
     alert("タイトルとURLは必須です");
     return;
   }
 
-  const data={title,url,detail,category};
+  const data={title,url,detail,category,visibility};
 
   if(editIndex===null){
     urls.push(data);
@@ -491,6 +574,7 @@ window.submitModal = function(){
 
 /* 削除 */
 window.removeUrl = function(i){
+  if(!isAuthed) return;
   if(!confirm("削除しますか？")) return;
 
   urls.splice(i,1);
@@ -508,7 +592,11 @@ window.cloudSave = function(){
 /* クラウド受信（手動） */
 window.cloudLoad = async function(){
   const snapshot = await get(ref(db,"urlData"));
-  urls = snapshot.val() || [];
+  const raw = snapshot.val() || [];
+  urls = raw.map(item => ({
+    ...item,
+    visibility: item.visibility || "公開"
+  }));
   localStorage.setItem("urls", JSON.stringify(urls));
   render();
   alert("クラウドから受信しました");
@@ -516,7 +604,11 @@ window.cloudLoad = async function(){
 
 /* 自動同期 */
 onValue(ref(db,"urlData"), snap=>{
-  urls = snap.val() || [];
+  const raw = snap.val() || [];
+  urls = raw.map(item => ({
+    ...item,
+    visibility: item.visibility || "公開"
+  }));
   localStorage.setItem("urls", JSON.stringify(urls));
   render();
 });
