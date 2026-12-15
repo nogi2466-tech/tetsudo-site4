@@ -576,19 +576,6 @@ body.light .welcome-link {
   border-bottom:none;
 }
 
-.notif-diff {
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  gap:4px;
-}
-
-.notif-arrow {
-  align-self:center;
-  font-weight:800;
-  color:#38bdf8;
-}
-
 .tag-add {
   display:inline-block;
   padding:3px 9px;
@@ -817,7 +804,7 @@ window.closeWelcomeModal = function(){
   document.getElementById("welcomeModalBg").style.display = "none";
 };
 
-/* 1週間以内の履歴に絞る（期限切れは削除） */
+/* 1週間以内の履歴に絞る（1週間経過したものは削除） */
 function pruneExpiredLogs(logs){
   const now = Date.now();
   return (Array.isArray(logs) ? logs : []).filter(log => {
@@ -892,20 +879,9 @@ function renderNotifications(){
   }
 
   tbody.innerHTML = visibleLogs.map(log => {
-    let detailHtml = "";
-    if(log.action === "更新"){
-      const oldD = escapeHtml(log.oldDetail || "（なし）");
-      const newD = escapeHtml(log.newDetail || "（なし）");
-      detailHtml = `
-        <div class="notif-diff">
-          <div>${oldD}</div>
-          <div class="notif-arrow">↓</div>
-          <div>${newD}</div>
-        </div>
-      `;
-    } else {
-      detailHtml = escapeHtml(log.detail || "（なし）");
-    }
+    const detailText = log.action === "更新"
+      ? (log.newDetail || log.detail || "（なし）")
+      : (log.detail || "（なし）");
 
     const actionBadge = log.action === "更新"
       ? `<span class="tag-update">更新</span>`
@@ -915,7 +891,7 @@ function renderNotifications(){
       <tr>
         <td style="white-space:nowrap;">・${escapeHtml(log.category)}</td>
         <td>${escapeHtml(log.title)}</td>
-        <td>${detailHtml}</td>
+        <td>${escapeHtml(detailText)}</td>
         <td>${actionBadge}</td>
       </tr>
     `;
@@ -926,14 +902,7 @@ function renderNotifications(){
 window.openNotifModal = function(){
   renderNotifications();
   document.getElementById("notifModalBg").style.display = "flex";
-
-  const visibleLogs = updateLogs.filter(log => canViewVisibility(log.visibility));
-  if(visibleLogs.length > 0){
-    const maxId = Math.max(...visibleLogs.map(l => l.id || 0));
-    lastSeenLogId = Math.max(lastSeenLogId, maxId);
-    localStorage.setItem("lastSeenLogId", String(lastSeenLogId));
-    updateNotifBadge();
-  }
+  updateNotifBadge();
 };
 
 window.closeNotifModal = function(){
@@ -1194,13 +1163,11 @@ window.submitModal = function(){
       visibility
     });
   }else{
-    const prev = urls[editIndex];
     urls[editIndex]=data;
     pushLog({
       action: "更新",
       category,
       title,
-      oldDetail: prev.detail || "",
       newDetail: detail,
       visibility
     });
