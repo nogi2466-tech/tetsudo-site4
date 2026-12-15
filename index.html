@@ -428,10 +428,21 @@ textarea {
   line-height:1.75;
   margin:10px 0 18px;
   white-space:pre-line;
+  word-break:break-all;
   background:var(--bg-elevated);
   padding:14px 16px;
   border-radius:12px;
   border:1px solid var(--border-subtle);
+}
+
+.welcome-link {
+  color:#38bdf8;
+  text-decoration:underline;
+  font-weight:700;
+}
+
+body.light .welcome-link {
+  color:#0284c7;
 }
 
 .notif-table-wrap {
@@ -587,14 +598,14 @@ textarea {
 <div id="welcomeModalBg" class="modal-bg" style="display:flex;">
   <div class="modal">
     <h3>tetsudo-site4 へようこそ</h3>
-    <div class="welcome-text">内容は鉄道関連のURLや資料をカテゴリ・タイトル検索で素早く探せるサイトです。
+    <div class="welcome-text">鉄道関連のURLや資料をカテゴリ・タイトル検索で素早く探せるサイトです。
    ・上部ボタンでカテゴリ切り替えや検索ができます。
    ・カードをクリックするとリンクが開きます。
    ・少しづつ追加、更新していきます。
-   ・https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4cこれをタップするとアプリをダウンロードできます。
+   ・<a class="welcome-link" href="https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4c" target="_blank" rel="noopener noreferrer">https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4c</a>これをタップするとアプリをダウンロードできます。
 
 注意事項
-・無断転載は禁止です。
+・無題転載は禁止です。
 ・詳細内容以外のことも録音されている場合があります。
 ・一部変な音が入ってる可能性があります。</div>
     <div class="modal-buttons">
