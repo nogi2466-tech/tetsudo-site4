@@ -380,6 +380,10 @@ button:active {
   overflow-y:auto;
 }
 
+.modal.welcome-modal {
+  max-width:480px;
+}
+
 .modal h3 {
   margin:0 0 14px;
   font-size:18px;
@@ -423,26 +427,120 @@ textarea {
   margin-top:6px;
 }
 
-.welcome-text {
-  font-size:15px;
-  line-height:1.75;
+.welcome-body {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
   margin:10px 0 18px;
-  white-space:pre-line;
-  word-break:break-all;
+}
+
+.welcome-lead {
+  margin:0;
+  font-size:15px;
+  line-height:1.7;
   background:var(--bg-elevated);
-  padding:14px 16px;
+  padding:12px 14px;
   border-radius:12px;
   border:1px solid var(--border-subtle);
 }
 
-.welcome-link {
+.welcome-list {
+  list-style:none;
+  margin:0;
+  padding:12px 14px;
+  background:var(--bg-elevated);
+  border-radius:12px;
+  border:1px solid var(--border-subtle);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  font-size:14px;
+  line-height:1.65;
+}
+
+.welcome-list li {
+  position:relative;
+  padding-left:16px;
+  word-break:break-all;
+}
+
+.welcome-list li::before {
+  content:"・";
+  position:absolute;
+  left:0;
   color:#38bdf8;
-  text-decoration:underline;
+  font-weight:800;
+}
+
+.welcome-caution {
+  background:rgba(245, 158, 11, 0.1);
+  border:1px solid rgba(245, 158, 11, 0.35);
+  border-radius:12px;
+  padding:12px 14px;
+}
+
+body.light .welcome-caution {
+  background:rgba(245, 158, 11, 0.12);
+  border-color:rgba(217, 119, 6, 0.35);
+}
+
+.welcome-caution-title {
+  font-size:13px;
+  font-weight:800;
+  color:#fbbf24;
+  margin-bottom:8px;
+  letter-spacing:0.04em;
+}
+
+body.light .welcome-caution-title {
+  color:#b45309;
+}
+
+.welcome-caution-list {
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:13.5px;
+  line-height:1.6;
+}
+
+.welcome-caution-list li {
+  position:relative;
+  padding-left:16px;
+}
+
+.welcome-caution-list li::before {
+  content:"・";
+  position:absolute;
+  left:0;
   font-weight:700;
 }
 
+.welcome-link {
+  display:inline-block;
+  margin-top:4px;
+  padding:6px 10px;
+  border-radius:8px;
+  background:rgba(56, 189, 248, 0.14);
+  color:#38bdf8;
+  text-decoration:none;
+  font-weight:700;
+  font-size:13px;
+  border:1px solid rgba(56, 189, 248, 0.3);
+}
+
+.welcome-link:hover {
+  background:rgba(56, 189, 248, 0.24);
+  text-decoration:underline;
+}
+
 body.light .welcome-link {
+  background:rgba(2, 132, 199, 0.1);
   color:#0284c7;
+  border-color:rgba(2, 132, 199, 0.25);
 }
 
 .notif-table-wrap {
@@ -596,18 +694,30 @@ body.light .welcome-link {
 
 <!-- 最初の説明ポップアップ -->
 <div id="welcomeModalBg" class="modal-bg" style="display:flex;">
-  <div class="modal">
+  <div class="modal welcome-modal">
     <h3>tetsudo-site4 へようこそ</h3>
-    <div class="welcome-text">鉄道関連のURLや資料をカテゴリ・タイトル検索で素早く探せるサイトです。
-   ・上部ボタンでカテゴリ切り替えや検索ができます。
-   ・カードをクリックするとリンクが開きます。
-   ・少しづつ追加、更新していきます。
-   ・<a class="welcome-link" href="https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4c" target="_blank" rel="noopener noreferrer">https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4c</a>これをタップするとアプリをダウンロードできます。
+    <div class="welcome-body">
+      <p class="welcome-lead">鉄道関連のURLや資料をカテゴリ・タイトル検索で素早く探せるサイトです。</p>
 
-注意事項
-・無題転載は禁止です。
-・詳細内容以外のことも録音されている場合があります。
-・一部変な音が入ってる可能性があります。</div>
+      <ul class="welcome-list">
+        <li>上部ボタンでカテゴリ切り替えや検索ができます。</li>
+        <li>カードをクリックするとリンクが開きます。</li>
+        <li>少しづつ追加、更新していきます。</li>
+        <li>
+          こちらをタップするとアプリをダウンロードできます。<br>
+          <a class="welcome-link" href="https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4c" target="_blank" rel="noopener noreferrer">https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4c</a>
+        </li>
+      </ul>
+
+      <div class="welcome-caution">
+        <div class="welcome-caution-title">注意事項</div>
+        <ul class="welcome-caution-list">
+          <li>無題転載は禁止です。</li>
+          <li>詳細内容以外のことも録音されている場合があります。</li>
+          <li>一部変な音が入ってる可能性があります。</li>
+        </ul>
+      </div>
+    </div>
     <div class="modal-buttons">
       <button class="primary" onclick="closeWelcomeModal()">はじめる</button>
     </div>
