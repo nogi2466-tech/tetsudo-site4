@@ -696,7 +696,7 @@ body.light .welcome-link {
         <li>カードをクリックするとリンクが開きます。</li>
         <li>少しづつ追加、更新していきます。</li>
         <li>
-          こちらをタップするとアプリをダウンロードできます。<br>
+         こちらをタップすると別画面のこのサイトが開きます。右上の設定ボタンを押し、ホーム画面に追加を押し「インストール」を押すとこのアプリをダウンロードできます。<br>
           <a class="welcome-link" href="https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4c" target="_blank" rel="noopener noreferrer">https://appbuild.diy/preview/4b058ddc-adff-4c50-87f3-955711f09d4c</a>
         </li>
       </ul>
