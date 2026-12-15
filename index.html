@@ -850,12 +850,10 @@ const READING_DICT = [
   ["宇都宮線", "うつのみやせん"],
   ["高崎線", "たかさきせん"],
   ["埼京線", "さいきょうせん"],
-  ["中央線", "ちゅうおうせん"],
-  ["中央本線", "ちゅうおうほんせん"],
-  ["南武線", "なんぶせん"],
   ["横浜線", "よこはません"],
   ["京葉線", "けいようせん"],
   ["上越線", "じょうえつせん"],
+  ["中央本線", "ちゅうおうほんせん"],
   ["山手線", "やまのてせん"],
   ["相鉄", "そうてつ"],
   ["各駅停車", "かくえきていしゃ"],
@@ -965,13 +963,6 @@ function getInitialGojuonKey(str){
   return reading;
 }
 
-/* タイトルの後ろ側の語句（空白や読点などの後ろ）を取り出す */
-function getTrailingPart(str){
-  const normalized = normalizeKanaAndWidth(str).trim();
-  const match = normalized.match(/(?:\s+|、|・|／|\/)+(.+)$/);
-  return match ? match[1].trim() : normalized;
-}
-
 /* 先頭文字の種別ランク：0=数字, 1=英語, 2=ひらがな・その他 */
 function getFirstCharRank(str){
   const trimmed = normalizeKanaAndWidth(str).trim();
@@ -997,27 +988,12 @@ function compareTitle(a, b){
     if(numA !== numB) return numA - numB;
   }
 
-  /* 後ろ側の語句（路線名など）の頭文字50音順を優先比較 */
-  const trailA = getTrailingPart(titleA);
-  const trailB = getTrailingPart(titleB);
-  const trailInitA = getInitialGojuonKey(trailA);
-  const trailInitB = getInitialGojuonKey(trailB);
-  const trailInitCmp = trailInitA.localeCompare(trailInitB, "ja", { sensitivity: "base" });
-  if(trailInitCmp !== 0) return trailInitCmp;
-
-  const trailReadA = toHiraganaReading(trailA);
-  const trailReadB = toHiraganaReading(trailB);
-  const trailCmp = trailReadA.localeCompare(trailReadB, "ja", {
-    numeric: true,
-    sensitivity: "base"
-  });
-  if(trailCmp !== 0) return trailCmp;
-
-  /* 全体の頭文字50音順・読み順 */
-  const initA = getInitialGojuonKey(titleA);
-  const initB = getInitialGojuonKey(titleB);
-  const initCmp = initA.localeCompare(initB, "ja", { sensitivity: "base" });
-  if(initCmp !== 0) return initCmp;
+  if(rankA === 2){
+    const initA = getInitialGojuonKey(titleA);
+    const initB = getInitialGojuonKey(titleB);
+    const initCmp = initA.localeCompare(initB, "ja", { sensitivity: "base" });
+    if(initCmp !== 0) return initCmp;
+  }
 
   const readA = toHiraganaReading(titleA);
   const readB = toHiraganaReading(titleB);
