@@ -576,19 +576,6 @@ body.light .welcome-link {
   border-bottom:none;
 }
 
-.notif-diff {
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  gap:4px;
-}
-
-.notif-arrow {
-  align-self:center;
-  font-weight:800;
-  color:#38bdf8;
-}
-
 .tag-add {
   display:inline-block;
   padding:3px 9px;
@@ -846,14 +833,148 @@ let editIndex = null;
 let isAuthed = false;
 let searchKeyword = "";
 
-/* 全角英数を半角に寄せる */
-function toHalfWidth(str){
-  return String(str || "").replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+/* 全角英数を半角に、カタカナをひらがなに変換 */
+function normalizeKanaAndWidth(str){
+  return String(str || "")
+    .replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/ /g, " ")
+    .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+    .replace(/ヴ/g, "う゛");
 }
 
-/* 先頭文字の種別ランク：0=数字, 1=英語, 2=50音・その他 */
+/* 50音並び替え用の読み辞書（長い語句を先に一致させる） */
+const READING_DICT = [
+  ["上野東京ライン", "うえのとうきょうらいん"],
+  ["湘南新宿ライン", "しょうなんしんじゅくらいん"],
+  ["京浜東北線", "けいひんとうほくせん"],
+  ["宇都宮線", "うつのみやせん"],
+  ["高崎線", "たかさきせん"],
+  ["埼京線", "さいきょうせん"],
+  ["中央線", "ちゅうおうせん"],
+  ["中央本線", "ちゅうおうほんせん"],
+  ["南武線", "なんぶせん"],
+  ["横浜線", "よこはません"],
+  ["京葉線", "けいようせん"],
+  ["上越線", "じょうえつせん"],
+  ["山手線", "やまのてせん"],
+  ["相鉄", "そうてつ"],
+  ["各駅停車", "かくえきていしゃ"],
+  ["特別快速", "とくべつかいそく"],
+  ["快速", "かいそく"],
+  ["普通", "ふつう"],
+  ["行き", "ゆき"],
+  ["発車", "はっしゃ"],
+  ["到着", "とうちゃく"],
+  ["内回り", "うちまわり"],
+  ["外回り", "そとまわり"],
+  ["新宿", "しんじゅく"],
+  ["品川", "しながわ"],
+  ["上野", "うえの"],
+  ["東京", "とうきょう"],
+  ["大宮", "おおみや"],
+  ["赤羽", "あかばね"],
+  ["桜木町", "さくらぎちょう"],
+  ["橋本", "はしもと"],
+  ["東神奈川", "ひがしかながわ"],
+  ["八王子", "はちおうじ"],
+  ["籠原", "かごはら"],
+  ["尾久", "おく"],
+  ["新木場", "しんきば"],
+  ["大崎", "おおさき"],
+  ["小田原", "おだわら"],
+  ["宇都宮", "うつのみや"],
+  ["水上", "みなかみ"],
+  ["松本", "まつもと"],
+  ["高尾", "たかお"],
+  ["調布", "ちょうふ"],
+  ["十日町", "とおかまち"],
+  ["直江津", "なおえつ"],
+  ["京王", "けいおう"],
+  ["地下鉄", "ちかてつ"],
+  ["大手私鉄", "おおてしてつ"],
+  ["その他", "そのた"],
+  ["材料", "ざいりょう"],
+  ["資料", "しりょう"],
+  ["よく使う", "よくつかう"],
+  ["系", "けい"],
+  ["線", "せん"],
+  ["駅", "えき"],
+  ["番線", "ばんせん"],
+  ["号", "ごう"],
+  ["車", "しゃ"],
+  ["両", "りょう"]
+].sort((a, b) => b[0].length - a[0].length);
+
+/* 文字列をひらがな読みに変換 */
+function toHiraganaReading(str){
+  let text = normalizeKanaAndWidth(str);
+  for(const [word, kana] of READING_DICT){
+    text = text.split(word).join(kana);
+  }
+  return text.trim();
+}
+
+/* 50音基準文字（濁点・半濁点・小書きを基本ひらがなへ正規化） */
+function toGojuonBaseChar(ch){
+  const map = {
+    "ぁ":"あ", "あ":"あ",
+    "ぃ":"い", "い":"い",
+    "ぅ":"う", "う":"う", "ゔ":"う",
+    "ぇ":"え", "え":"え",
+    "ぉ":"お", "お":"お",
+    "か":"か", "が":"か", "ゕ":"か",
+    "き":"き", "ぎ":"き",
+    "く":"く", "ぐ":"く",
+    "け":"け", "げ":"け", "ゖ":"け",
+    "こ":"こ", "ご":"こ",
+    "さ":"さ", "ざ":"さ",
+    "し":"し", "じ":"し",
+    "す":"す", "ず":"す",
+    "せ":"せ", "ぜ":"せ",
+    "そ":"そ", "ぞ":"そ",
+    "た":"た", "だ":"た",
+    "ち":"ち", "ぢ":"ち",
+    "っ":"つ", "つ":"つ", "づ":"つ",
+    "て":"て", "で":"て",
+    "と":"と", "ど":"と",
+    "な":"な", "に":"に", "ぬ":"ぬ", "ね":"ね", "の":"の",
+    "は":"は", "ば":"は", "ぱ":"は",
+    "ひ":"ひ", "び":"ひ", "ぴ":"ひ",
+    "ふ":"ふ", "ぶ":"ふ", "ぷ":"ふ",
+    "へ":"へ", "べ":"へ", "ぺ":"へ",
+    "ほ":"ほ", "ぼ":"ほ", "ぽ":"ほ",
+    "ま":"ま", "み":"ま", "む":"み", "め":"め", "も":"も",
+    "ゃ":"や", "や":"や",
+    "ゅ":"ゆ", "ゆ":"ゆ",
+    "ょ":"よ", "よ":"よ",
+    "ら":"ら", "り":"り", "る":"る", "れ":"れ", "ろ":"ろ",
+    "ゎ":"わ", "わ":"わ", "ゐ":"わ", "ゑ":"わ", "を":"わ",
+    "ん":"ん"
+  };
+  return map[ch] || ch;
+}
+
+/* ひらがな文字列の頭文字（50音順比較用） */
+function getInitialGojuonKey(str){
+  const reading = toHiraganaReading(str);
+  for(const ch of reading){
+    if(/[ぁ-ゖ]/.test(ch)){
+      return toGojuonBaseChar(ch);
+    }
+  }
+  return reading;
+}
+
+/* タイトルの後ろ側の語句（空白や読点などの後ろ）を取り出す */
+function getTrailingPart(str){
+  const normalized = normalizeKanaAndWidth(str).trim();
+  const match = normalized.match(/(?:\s+|、|・|／|\/)+(.+)$/);
+  return match ? match[1].trim() : normalized;
+}
+
+/* 先頭文字の種別ランク：0=数字, 1=英語, 2=ひらがな・その他 */
 function getFirstCharRank(str){
-  const trimmed = toHalfWidth(String(str || "").trim());
+  const trimmed = normalizeKanaAndWidth(str).trim();
   if(!trimmed) return 3;
   const first = trimmed[0];
   if(/[0-9]/.test(first)) return 0;
@@ -861,7 +982,7 @@ function getFirstCharRank(str){
   return 2;
 }
 
-/* タイトル比較（数字 → 英語 → 50音順） */
+/* タイトル比較（数字 → 英語 → 漢字の読みをひらがなにしたときの頭文字の50音順） */
 function compareTitle(a, b){
   const titleA = String(a || "");
   const titleB = String(b || "");
@@ -870,24 +991,57 @@ function compareTitle(a, b){
 
   if(rankA !== rankB) return rankA - rankB;
 
-  const cmp = toHalfWidth(titleA).localeCompare(toHalfWidth(titleB), "ja", {
+  if(rankA === 0){
+    const numA = parseInt(normalizeKanaAndWidth(titleA).match(/^\d+/)?.[0] || "0", 10);
+    const numB = parseInt(normalizeKanaAndWidth(titleB).match(/^\d+/)?.[0] || "0", 10);
+    if(numA !== numB) return numA - numB;
+  }
+
+  /* 後ろ側の語句（路線名など）の頭文字50音順を優先比較 */
+  const trailA = getTrailingPart(titleA);
+  const trailB = getTrailingPart(titleB);
+  const trailInitA = getInitialGojuonKey(trailA);
+  const trailInitB = getInitialGojuonKey(trailB);
+  const trailInitCmp = trailInitA.localeCompare(trailInitB, "ja", { sensitivity: "base" });
+  if(trailInitCmp !== 0) return trailInitCmp;
+
+  const trailReadA = toHiraganaReading(trailA);
+  const trailReadB = toHiraganaReading(trailB);
+  const trailCmp = trailReadA.localeCompare(trailReadB, "ja", {
+    numeric: true,
+    sensitivity: "base"
+  });
+  if(trailCmp !== 0) return trailCmp;
+
+  /* 全体の頭文字50音順・読み順 */
+  const initA = getInitialGojuonKey(titleA);
+  const initB = getInitialGojuonKey(titleB);
+  const initCmp = initA.localeCompare(initB, "ja", { sensitivity: "base" });
+  if(initCmp !== 0) return initCmp;
+
+  const readA = toHiraganaReading(titleA);
+  const readB = toHiraganaReading(titleB);
+  const cmp = readA.localeCompare(readB, "ja", {
     numeric: true,
     sensitivity: "base"
   });
   if(cmp !== 0) return cmp;
-  return titleA.localeCompare(titleB, "ja");
+  return titleA.localeCompare(titleB, "ja", { numeric: true });
 }
 
 /* 詳細比較（50音順） */
 function compareDetailGojuon(a, b){
   const detailA = String(a || "");
   const detailB = String(b || "");
-  const cmp = toHalfWidth(detailA).localeCompare(toHalfWidth(detailB), "ja", {
+  const readA = toHiraganaReading(detailA);
+  const readB = toHiraganaReading(detailB);
+
+  const cmp = readA.localeCompare(readB, "ja", {
     numeric: true,
     sensitivity: "base"
   });
   if(cmp !== 0) return cmp;
-  return detailA.localeCompare(detailB, "ja");
+  return detailA.localeCompare(detailB, "ja", { numeric: true });
 }
 
 /* HTMLエスケープ */
@@ -1081,7 +1235,7 @@ function render(){
     indexed = indexed.filter(obj => obj.item.title.includes(searchKeyword));
   }
 
-  /* ソート：タイトル(数字→英語→50音順) → 同じタイトルなら詳細(50音順) → タイトル・詳細とも同じなら登録日順 */
+  /* ソート：タイトル(数字→英語→ひらがな頭文字50音順) → 同じタイトルなら詳細(50音順) → タイトル・詳細とも同じなら登録日順 */
   indexed.sort((a, b) => {
     const titleCmp = compareTitle(a.item.title, b.item.title);
     if(titleCmp !== 0) return titleCmp;
