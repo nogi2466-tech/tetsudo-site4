@@ -704,7 +704,7 @@ body.light .welcome-link {
       <div class="welcome-caution">
         <div class="welcome-caution-title">注意事項</div>
         <ul class="welcome-caution-list">
-          <li>無題転載は禁止です。</li>
+          <li>無断転載は禁止です。</li>
           <li>詳細内容以外のことも録音されている場合があります。</li>
           <li>一部変な音が入ってる可能性があります。</li>
         </ul>
