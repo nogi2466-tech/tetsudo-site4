@@ -576,6 +576,19 @@ body.light .welcome-link {
   border-bottom:none;
 }
 
+.notif-diff {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:4px;
+}
+
+.notif-arrow {
+  align-self:center;
+  font-weight:800;
+  color:#38bdf8;
+}
+
 .tag-add {
   display:inline-block;
   padding:3px 9px;
@@ -813,11 +826,17 @@ function pruneExpiredLogs(logs){
   });
 }
 
+/* データの正規化（登録日時を保持） */
+function normalizeUrls(rawList){
+  return (Array.isArray(rawList) ? rawList : []).map((item, idx) => ({
+    ...item,
+    visibility: item.visibility || "公開",
+    createdAt: Number(item.createdAt || item.id || (idx + 1))
+  }));
+}
+
 /* ローカルデータ */
-let urls = JSON.parse(localStorage.getItem("urls") || "[]").map(item => ({
-  ...item,
-  visibility: item.visibility || "公開"
-}));
+let urls = normalizeUrls(JSON.parse(localStorage.getItem("urls") || "[]"));
 let updateLogs = pruneExpiredLogs(JSON.parse(localStorage.getItem("updateLogs") || "[]"));
 localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
 let lastSeenLogId = Number(localStorage.getItem("lastSeenLogId") || "0");
@@ -826,6 +845,50 @@ let currentCategory = "all";
 let editIndex = null;
 let isAuthed = false;
 let searchKeyword = "";
+
+/* 全角英数を半角に寄せる */
+function toHalfWidth(str){
+  return String(str || "").replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+}
+
+/* 先頭文字の種別ランク：0=数字, 1=英語, 2=50音・その他 */
+function getFirstCharRank(str){
+  const trimmed = toHalfWidth(String(str || "").trim());
+  if(!trimmed) return 3;
+  const first = trimmed[0];
+  if(/[0-9]/.test(first)) return 0;
+  if(/[A-Za-z]/.test(first)) return 1;
+  return 2;
+}
+
+/* タイトル比較（数字 → 英語 → 50音順） */
+function compareTitle(a, b){
+  const titleA = String(a || "");
+  const titleB = String(b || "");
+  const rankA = getFirstCharRank(titleA);
+  const rankB = getFirstCharRank(titleB);
+
+  if(rankA !== rankB) return rankA - rankB;
+
+  const cmp = toHalfWidth(titleA).localeCompare(toHalfWidth(titleB), "ja", {
+    numeric: true,
+    sensitivity: "base"
+  });
+  if(cmp !== 0) return cmp;
+  return titleA.localeCompare(titleB, "ja");
+}
+
+/* 詳細比較（50音順） */
+function compareDetailGojuon(a, b){
+  const detailA = String(a || "");
+  const detailB = String(b || "");
+  const cmp = toHalfWidth(detailA).localeCompare(toHalfWidth(detailB), "ja", {
+    numeric: true,
+    sensitivity: "base"
+  });
+  if(cmp !== 0) return cmp;
+  return detailA.localeCompare(detailB, "ja");
+}
 
 /* HTMLエスケープ */
 function escapeHtml(str){
@@ -994,7 +1057,11 @@ function render(){
   list.innerHTML = "";
 
   let indexed = urls.map((item, index) => ({
-    item: { ...item, visibility: item.visibility || "公開" },
+    item: {
+      ...item,
+      visibility: item.visibility || "公開",
+      createdAt: Number(item.createdAt || item.id || (index + 1))
+    },
     index
   }));
 
@@ -1014,15 +1081,19 @@ function render(){
     indexed = indexed.filter(obj => obj.item.title.includes(searchKeyword));
   }
 
-  /* ソート */
+  /* ソート：タイトル(数字→英語→50音順) → 同じタイトルなら詳細(50音順) → タイトル・詳細とも同じなら登録日順 */
   indexed.sort((a, b) => {
-    const titleCmp = a.item.title.localeCompare(b.item.title, "ja", { numeric: true });
-    if (titleCmp !== 0) return titleCmp;
+    const titleCmp = compareTitle(a.item.title, b.item.title);
+    if(titleCmp !== 0) return titleCmp;
 
     const detailA = a.item.detail || "";
     const detailB = b.item.detail || "";
-    const detailCmp = detailA.localeCompare(detailB, "ja", { numeric: true });
-    if (detailCmp !== 0) return detailCmp;
+    const detailCmp = compareDetailGojuon(detailA, detailB);
+    if(detailCmp !== 0) return detailCmp;
+
+    if(a.item.createdAt !== b.item.createdAt){
+      return a.item.createdAt - b.item.createdAt;
+    }
 
     return a.index - b.index;
   });
@@ -1151,10 +1222,9 @@ window.submitModal = function(){
     return;
   }
 
-  const data={title,url,detail,category,visibility};
-
   if(editIndex===null){
-    urls.push(data);
+    const createdAt = Date.now();
+    urls.push({ title, url, detail, category, visibility, createdAt });
     pushLog({
       action: "追加",
       category,
@@ -1163,7 +1233,9 @@ window.submitModal = function(){
       visibility
     });
   }else{
-    urls[editIndex]=data;
+    const prev = urls[editIndex];
+    const createdAt = Number(prev.createdAt || prev.id || Date.now());
+    urls[editIndex] = { title, url, detail, category, visibility, createdAt };
     pushLog({
       action: "更新",
       category,
@@ -1199,11 +1271,7 @@ window.cloudSave = async function(){
 /* クラウド受信（手動） */
 window.cloudLoad = async function(){
   const snapshot = await get(ref(db,"urlData"));
-  const raw = snapshot.val() || [];
-  urls = raw.map(item => ({
-    ...item,
-    visibility: item.visibility || "公開"
-  }));
+  urls = normalizeUrls(snapshot.val() || []);
   localStorage.setItem("urls", JSON.stringify(urls));
 
   const logSnap = await get(ref(db,"updateLogs"));
@@ -1217,11 +1285,7 @@ window.cloudLoad = async function(){
 
 /* 自動同期 */
 onValue(ref(db,"urlData"), snap=>{
-  const raw = snap.val() || [];
-  urls = raw.map(item => ({
-    ...item,
-    visibility: item.visibility || "公開"
-  }));
+  urls = normalizeUrls(snap.val() || []);
   localStorage.setItem("urls", JSON.stringify(urls));
   render();
 });
