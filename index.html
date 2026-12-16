@@ -140,14 +140,21 @@ header {
 }
 
 .nav button {
-  padding:8px 16px;
+  width:112px;
+  height:38px;
+  padding:0 8px;
   border:1px solid rgba(255, 255, 255, 0.14);
   border-radius:999px;
   cursor:pointer;
   color:#fff;
   font-size:14px;
   font-weight:700;
-  flex-shrink:1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
   transition:transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
@@ -803,6 +810,11 @@ body.light .welcome-link {
   .notif-btn {
     right:10px;
   }
+  .nav button {
+    width:104px;
+    height:36px;
+    font-size:13px;
+  }
   .item {
     flex-direction:column;
   }
@@ -861,6 +873,7 @@ body.light .welcome-link {
   </section>
 
   <section id="section-settings" class="section">
+    <!-- パスワード未入力でも表示する設定 -->
     <div class="card">
       <h3>アカウント設定</h3>
       <div id="accountSummary" class="account-summary-box">未入力</div>
@@ -873,17 +886,28 @@ body.light .welcome-link {
     </div>
 
     <div class="card">
+      <h3>テーマ切り替え</h3>
+      <button class="primary" onclick="toggleTheme()">ライト / ダーク切り替え</button>
+    </div>
+
+    <!-- 管理者パスワード認証カード -->
+    <div class="card">
+      <h3>管理者認証（パスワード必要）</h3>
+      <input id="passInput" type="password" placeholder="パスワードを入力">
+      <button class="primary" onclick="checkPass()">認証</button>
+      <div id="passAuthStatus" style="margin-top:8px; font-size:14px;"></div>
+    </div>
+
+    <!-- パスワード入力後に表示する設定群 -->
+    <div id="cloudSyncCard" class="card" style="display:none;">
       <h3>クラウド同期</h3>
       <button class="primary" onclick="cloudSave()">クラウド保存</button>
       <button class="gray" onclick="cloudLoad()">クラウド受信</button>
     </div>
 
-    <div class="card">
-      <h3>URL・お知らせ追加／公開設定（パスワード必要）</h3>
-      <input id="passInput" type="password" placeholder="パスワードを入力">
-      <button class="primary" onclick="checkPass()">認証</button>
-      <button id="openAddBtn" class="gray" style="display:none;" onclick="openAddModal()">新規追加画面を開く</button>
-      <div id="passAuthStatus" style="margin-top:8px; font-size:14px;"></div>
+    <div id="urlAddCard" class="card" style="display:none;">
+      <h3>URL・お知らせ追加／公開設定</h3>
+      <button class="primary" onclick="openAddModal()">新規追加画面を開く</button>
     </div>
 
     <div id="accountManageCard" class="card" style="display:none;">
@@ -893,14 +917,10 @@ body.light .welcome-link {
     </div>
 
     <div id="versionUpdateCard" class="card" style="display:none;">
-      <h3>アプリバージョン管理</h3>
+      <h3>アプリバージョン設定</h3>
       <div id="currentVersionText" style="margin-bottom:10px; font-size:14px;">現在のバージョン: 0.0.1</div>
-      <button id="bumpVersionBtn" class="primary" onclick="bumpAppVersion()">バージョンを更新（次へ）</button>
-    </div>
-
-    <div class="card">
-      <h3>テーマ切り替え</h3>
-      <button class="primary" onclick="toggleTheme()">ライト / ダーク切り替え</button>
+      <input id="versionInput" placeholder="例：0.0.2">
+      <button class="primary" onclick="setCustomAppVersion()">バージョンを反映</button>
     </div>
   </section>
 </div>
@@ -1366,50 +1386,56 @@ function isStandaloneApp(){
   return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
 
-/* バージョン文字列の正規化（初期値 0.0.1） */
-function normalizeVersion(ver){
-  const match = String(ver || "").trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
-  if(!match) return "0.0.1";
-  return `${Number(match[1])}.${Number(match[2])}.${Number(match[3])}`;
+/* バージョン文字列の整形 */
+function sanitizeVersionText(ver){
+  return String(ver || "").trim().replace(/^v/i, "") || "0.0.1";
 }
 
-/* 次のパッチバージョン（0.0.1 -> 0.0.2 -> 0.0.3 ...） */
-function getNextPatchVersion(ver){
-  const norm = normalizeVersion(ver);
-  const [major, minor, patch] = norm.split(".").map(Number);
-  return `${major}.${minor}.${patch + 1}`;
-}
-
-let appVersion = normalizeVersion(localStorage.getItem("appVersion") || "0.0.1");
+let appVersion = sanitizeVersionText(localStorage.getItem("appVersion") || "0.0.1");
 
 function renderAppVersionUI(){
   const standalone = isStandaloneApp();
   const labelEl = document.getElementById("appVersionLabel");
   const cardEl = document.getElementById("versionUpdateCard");
   const curTextEl = document.getElementById("currentVersionText");
-  const bumpBtnEl = document.getElementById("bumpVersionBtn");
+  const inputEl = document.getElementById("versionInput");
 
   if(labelEl){
     labelEl.textContent = `v${appVersion}`;
     labelEl.style.display = standalone ? "block" : "none";
   }
   if(cardEl){
-    cardEl.style.display = (standalone && isAuthed) ? "block" : "none";
+    cardEl.style.display = isAuthed ? "block" : "none";
   }
   if(curTextEl){
     curTextEl.textContent = `現在のバージョン: ${appVersion}`;
   }
-  if(bumpBtnEl){
-    bumpBtnEl.textContent = `バージョンを ${getNextPatchVersion(appVersion)} に更新`;
+  if(inputEl && document.activeElement !== inputEl){
+    inputEl.value = appVersion;
   }
 }
 
-window.bumpAppVersion = function(){
-  if(!isAuthed || !isStandaloneApp()) return;
-  appVersion = getNextPatchVersion(appVersion);
+window.setCustomAppVersion = function(){
+  if(!isAuthed) return;
+  const inputEl = document.getElementById("versionInput");
+  const nextVer = sanitizeVersionText(inputEl ? inputEl.value : "");
+  if(!nextVer){
+    alert("バージョンを入力してください");
+    return;
+  }
+  appVersion = nextVer;
   localStorage.setItem("appVersion", appVersion);
   renderAppVersionUI();
+  alert(`バージョンを ${appVersion} に設定しました`);
 };
+
+/* パスワード認証後の表示切替 */
+function renderProtectedSettingsUI(){
+  document.getElementById("cloudSyncCard").style.display = isAuthed ? "block" : "none";
+  document.getElementById("urlAddCard").style.display = isAuthed ? "block" : "none";
+  renderAccountManageList();
+  renderAppVersionUI();
+}
 
 /* 公開設定の正規化（公開 / 非公開 のみ） */
 function normalizeVisibility(vis){
@@ -2001,10 +2027,8 @@ window.changeVisibility = function(index, visibility){
 
 function activateAdminMode(){
   isAuthed = true;
-  document.getElementById("openAddBtn").style.display="inline-block";
-  document.getElementById("passAuthStatus").textContent="認証済み：URL・お知らせの公開設定・アカウント許可管理・追加・編集・削除が可能です";
-  renderAppVersionUI();
-  renderAccountManageList();
+  document.getElementById("passAuthStatus").textContent="認証済み：クラウド同期・URL追加公開設定・登録アカウント管理・アプリバージョン設定が利用可能です";
+  renderProtectedSettingsUI();
   applyAccountAccessGate();
   updateNotifBadge();
   render();
@@ -2212,7 +2236,7 @@ window.cloudLoad = async function(){
 
   const verSnap = await get(ref(db,"appVersion"));
   if(verSnap.exists()){
-    appVersion = normalizeVersion(verSnap.val());
+    appVersion = sanitizeVersionText(verSnap.val());
     localStorage.setItem("appVersion", appVersion);
   }
 
@@ -2223,9 +2247,8 @@ window.cloudLoad = async function(){
   }
 
   renderAccountSummary();
-  renderAccountManageList();
+  renderProtectedSettingsUI();
   applyAccountAccessGate();
-  renderAppVersionUI();
   updateNotifBadge();
   render();
   renderAnnouncements();
@@ -2258,7 +2281,7 @@ onValue(ref(db,"updateLogs"), snap=>{
 
 onValue(ref(db,"appVersion"), snap=>{
   if(snap.exists()){
-    appVersion = normalizeVersion(snap.val());
+    appVersion = sanitizeVersionText(snap.val());
     localStorage.setItem("appVersion", appVersion);
     renderAppVersionUI();
   }
@@ -2286,7 +2309,7 @@ window.matchMedia("(display-mode: standalone)").addEventListener("change", rende
 
 /* 初期化：毎回アカウント設定（ユーザーID・メールアドレス入力）から開始 */
 renderAccountSummary();
-renderAppVersionUI();
+renderProtectedSettingsUI();
 updateNotifBadge();
 render();
 renderAnnouncements();
