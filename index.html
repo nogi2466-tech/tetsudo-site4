@@ -7,14 +7,15 @@
 
 <style>
 :root {
-  --color-keio:#9b59b6;
-  --color-jr:#2ecc71;
-  --color-ote:#ff5252;
-  --color-chika:#2196f3;
-  --color-etc:#90a4ae;
-  --color-material:#ff9800;
-  --color-data:#ffd54f;
-  --color-fav:#ff7043;
+  --color-all:#334155;
+  --color-keio:#ec4899;
+  --color-jr:#22c55e;
+  --color-ote:#f94d1c;
+  --color-chika:#2563eb;
+  --color-etc:#cbd5e1;
+  --color-material:#f97316;
+  --color-data:#facc15;
+  --color-fav:#8b5cf6;
 
   --bg-main:#0b0f17;
   --bg-surface:#131a26;
@@ -131,6 +132,13 @@ header {
   backdrop-filter:blur(10px);
 }
 
+.nav-item-group {
+  display:inline-flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+
 .nav button {
   padding:8px 16px;
   border:1px solid rgba(255, 255, 255, 0.14);
@@ -148,20 +156,41 @@ header {
   filter:brightness(1.08);
 }
 
-#nav-all { background:#475569; }
-#nav-keio { background:var(--color-keio); }
+#nav-all { background:var(--color-all); color:#fff; }
+#nav-keio { background:var(--color-keio); color:#fff; }
 #nav-jr { background:var(--color-jr); color:#062814; }
-#nav-ote { background:var(--color-ote); }
-#nav-chika { background:var(--color-chika); }
+#nav-ote { background:var(--color-ote); color:#fff; }
+#nav-chika { background:var(--color-chika); color:#fff; }
 #nav-etc { background:var(--color-etc); color:#0f172a; }
 #nav-material { background:var(--color-material); color:#1f1200; }
 #nav-data { background:var(--color-data); color:#1f1800; }
-#nav-fav { background:var(--color-fav); color:#1f0a00; }
-#nav-settings { background:#334155; }
+#nav-fav { background:var(--color-fav); color:#fff; }
+
+/* 設定ボタン：ダークモード時は白、ライトモード時は黒 */
+#nav-settings {
+  background:#ffffff;
+  color:#0f172a;
+  border:1px solid rgba(15, 23, 42, 0.2);
+}
+
+body.light #nav-settings {
+  background:#0f172a;
+  color:#ffffff;
+  border:1px solid rgba(255, 255, 255, 0.2);
+}
 
 .nav button.active {
   box-shadow:0 0 0 2px var(--bg-main), 0 0 0 4px #38bdf8, 0 6px 14px rgba(56, 189, 248, 0.35);
   transform:translateY(-1px);
+}
+
+.app-version-label {
+  display:none;
+  font-size:11px;
+  font-weight:700;
+  color:var(--text-muted);
+  letter-spacing:0.04em;
+  line-height:1.1;
 }
 
 .section {
@@ -675,7 +704,10 @@ body.light .welcome-link {
   <button id="nav-material" onclick="setCategory('材料')">材料</button>
   <button id="nav-data" onclick="setCategory('資料')">資料</button>
   <button id="nav-fav" onclick="setCategory('よく使う')">よく使う</button>
-  <button id="nav-settings" onclick="showSection('settings')">設定</button>
+  <span class="nav-item-group">
+    <button id="nav-settings" onclick="showSection('settings')">設定</button>
+    <span id="appVersionLabel" class="app-version-label">v0.0.1</span>
+  </span>
 </div>
 
 <section id="section-urls" class="section active">
@@ -703,6 +735,12 @@ body.light .welcome-link {
     <button class="primary" onclick="checkPass()">認証</button>
     <button id="openAddBtn" class="gray" style="display:none;" onclick="openAddModal()">新規追加画面を開く</button>
     <div id="passAuthStatus" style="margin-top:8px; font-size:14px;"></div>
+  </div>
+
+  <div id="versionUpdateCard" class="card" style="display:none;">
+    <h3>アプリバージョン管理</h3>
+    <div id="currentVersionText" style="margin-bottom:10px; font-size:14px;">現在のバージョン: 0.0.1</div>
+    <button id="bumpVersionBtn" class="primary" onclick="bumpAppVersion()">バージョンを更新（次へ）</button>
   </div>
 
   <div class="card">
@@ -842,6 +880,56 @@ const auth = getAuth();
 
 /* 1週間（7日）のミリ秒 */
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/* アプリ起動（スタンドアロン表示）判定 */
+function isStandaloneApp(){
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+/* バージョン文字列の正規化（初期値 0.0.1） */
+function normalizeVersion(ver){
+  const match = String(ver || "").trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if(!match) return "0.0.1";
+  return `${Number(match[1])}.${Number(match[2])}.${Number(match[3])}`;
+}
+
+/* 次のパッチバージョン（0.0.1 -> 0.0.2 -> 0.0.3 ...） */
+function getNextPatchVersion(ver){
+  const norm = normalizeVersion(ver);
+  const [major, minor, patch] = norm.split(".").map(Number);
+  return `${major}.${minor}.${patch + 1}`;
+}
+
+let appVersion = normalizeVersion(localStorage.getItem("appVersion") || "0.0.1");
+
+function renderAppVersionUI(){
+  const standalone = isStandaloneApp();
+  const labelEl = document.getElementById("appVersionLabel");
+  const cardEl = document.getElementById("versionUpdateCard");
+  const curTextEl = document.getElementById("currentVersionText");
+  const bumpBtnEl = document.getElementById("bumpVersionBtn");
+
+  if(labelEl){
+    labelEl.textContent = `v${appVersion}`;
+    labelEl.style.display = standalone ? "block" : "none";
+  }
+  if(cardEl){
+    cardEl.style.display = (standalone && isAuthed) ? "block" : "none";
+  }
+  if(curTextEl){
+    curTextEl.textContent = `現在のバージョン: ${appVersion}`;
+  }
+  if(bumpBtnEl){
+    bumpBtnEl.textContent = `バージョンを ${getNextPatchVersion(appVersion)} に更新`;
+  }
+}
+
+window.bumpAppVersion = function(){
+  if(!isAuthed || !isStandaloneApp()) return;
+  appVersion = getNextPatchVersion(appVersion);
+  localStorage.setItem("appVersion", appVersion);
+  renderAppVersionUI();
+};
 
 /* 公開設定の正規化（公開 / 非公開 のみ） */
 function normalizeVisibility(vis){
@@ -1439,6 +1527,7 @@ window.checkPass = function(){
     document.getElementById("openAddBtn").style.display="inline-block";
     document.getElementById("passAuthStatus").textContent="認証済み：URL・お知らせの公開設定・追加・編集・削除が可能です";
     alert("認証成功");
+    renderAppVersionUI();
     updateNotifBadge();
     render();
     renderAnnouncements();
@@ -1606,6 +1695,7 @@ window.cloudSave = async function(){
   await set(ref(db,"urlData"), urls);
   await set(ref(db,"announcements"), announcements);
   await set(ref(db,"updateLogs"), updateLogs);
+  await set(ref(db,"appVersion"), appVersion);
   alert("クラウドに保存しました");
 };
 
@@ -1623,6 +1713,13 @@ window.cloudLoad = async function(){
   updateLogs = pruneExpiredLogs(logSnap.val() || []);
   localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
 
+  const verSnap = await get(ref(db,"appVersion"));
+  if(verSnap.exists()){
+    appVersion = normalizeVersion(verSnap.val());
+    localStorage.setItem("appVersion", appVersion);
+  }
+
+  renderAppVersionUI();
   updateNotifBadge();
   render();
   renderAnnouncements();
@@ -1653,6 +1750,14 @@ onValue(ref(db,"updateLogs"), snap=>{
   }
 });
 
+onValue(ref(db,"appVersion"), snap=>{
+  if(snap.exists()){
+    appVersion = normalizeVersion(snap.val());
+    localStorage.setItem("appVersion", appVersion);
+    renderAppVersionUI();
+  }
+});
+
 /* テーマ切り替え */
 window.toggleTheme = function(){
   document.body.classList.toggle("light");
@@ -1663,7 +1768,10 @@ if(localStorage.getItem("theme")==="light"){
   document.body.classList.add("light");
 }
 
+window.matchMedia("(display-mode: standalone)").addEventListener("change", renderAppVersionUI);
+
 /* 初期化 */
+renderAppVersionUI();
 updateNotifBadge();
 signInAnonymously(auth).then(()=>cloudLoad());
 render();
