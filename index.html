@@ -339,6 +339,16 @@ button:active {
   font-size:14px;
 }
 
+.success {
+  background:linear-gradient(135deg, #22c55e, #15803d);
+  color:#fff;
+  border:none;
+  padding:9px 14px;
+  border-radius:8px;
+  font-weight:700;
+  font-size:14px;
+}
+
 .gray {
   background:var(--bg-elevated);
   color:var(--text-main);
@@ -393,6 +403,128 @@ button:active {
 .card input:focus,
 .card select:focus {
   border-color:#38bdf8;
+}
+
+/* アカウント管理一覧 */
+.account-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:12px 14px;
+  border-radius:10px;
+  background:var(--bg-elevated);
+  border:1px solid var(--border-subtle);
+  margin-bottom:10px;
+  flex-wrap:wrap;
+}
+
+.account-row-info {
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  font-size:14px;
+}
+
+.account-row-actions {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+.status-pill {
+  display:inline-block;
+  padding:3px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+}
+
+.status-approved {
+  background:rgba(34, 197, 94, 0.2);
+  color:#4ade80;
+  border:1px solid rgba(34, 197, 94, 0.4);
+}
+
+body.light .status-approved {
+  color:#15803d;
+}
+
+.status-rejected {
+  background:rgba(239, 68, 68, 0.2);
+  color:#f87171;
+  border:1px solid rgba(239, 68, 68, 0.4);
+}
+
+body.light .status-rejected {
+  color:#b91c1c;
+}
+
+.status-pending {
+  background:rgba(245, 158, 11, 0.2);
+  color:#fbbf24;
+  border:1px solid rgba(245, 158, 11, 0.4);
+}
+
+body.light .status-pending {
+  color:#b45309;
+}
+
+/* アクセスブロック画面 */
+.access-gate-overlay {
+  position:fixed;
+  inset:0;
+  background:var(--bg-main);
+  z-index:2000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+
+.access-gate-card {
+  background:var(--bg-surface);
+  border:1px solid var(--border-subtle);
+  border-radius:16px;
+  padding:26px 22px;
+  max-width:440px;
+  width:100%;
+  box-shadow:0 24px 60px rgba(0, 0, 0, 0.55);
+  text-align:center;
+}
+
+.access-gate-card h2 {
+  margin:0 0 10px;
+  font-size:21px;
+  font-weight:800;
+}
+
+.access-gate-card p {
+  margin:0 0 16px;
+  font-size:14.5px;
+  line-height:1.7;
+  color:var(--text-muted);
+}
+
+.access-gate-admin {
+  margin-top:18px;
+  padding-top:14px;
+  border-top:1px solid var(--border-subtle);
+  display:flex;
+  gap:8px;
+  justify-content:center;
+  flex-wrap:wrap;
+}
+
+.access-gate-admin input {
+  padding:9px 12px;
+  border-radius:8px;
+  border:1px solid var(--border-subtle);
+  background:var(--bg-input);
+  color:var(--text-main);
+  font-size:14px;
+  outline:none;
 }
 
 /* モーダル */
@@ -646,6 +778,16 @@ body.light .welcome-link {
   white-space:nowrap;
 }
 
+.account-summary-box {
+  background:var(--bg-elevated);
+  border:1px solid var(--border-subtle);
+  border-radius:10px;
+  padding:12px 14px;
+  margin-bottom:12px;
+  font-size:14px;
+  line-height:1.7;
+}
+
 @media (max-width: 640px) {
   header {
     font-size:17px;
@@ -682,72 +824,126 @@ body.light .welcome-link {
 </head>
 <body>
 
-<header>
-  <button class="header-btn info-btn" onclick="openInfoModal()">
-    <span>お知らせ</span>
-  </button>
-  <span>tetsudo-site4</span>
-  <span class="header-sub">RAILWAY URL &amp; ARCHIVE BOARD</span>
-  <button class="notif-btn header-btn" onclick="openNotifModal()">
-    <span>通知</span>
-    <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
-  </button>
-</header>
+<div id="siteWrapper">
+  <header>
+    <button class="header-btn info-btn" onclick="openInfoModal()">
+      <span>お知らせ</span>
+    </button>
+    <span>tetsudo-site4</span>
+    <span class="header-sub">RAILWAY URL &amp; ARCHIVE BOARD</span>
+    <button class="notif-btn header-btn" onclick="openNotifModal()">
+      <span>通知</span>
+      <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
+    </button>
+  </header>
 
-<div class="nav">
-  <button id="nav-all" class="active" onclick="setCategory('all')">すべて</button>
-  <button id="nav-keio" onclick="setCategory('京王')">京王</button>
-  <button id="nav-jr" onclick="setCategory('JR')">JR</button>
-  <button id="nav-ote" onclick="setCategory('大手私鉄')">大手私鉄</button>
-  <button id="nav-chika" onclick="setCategory('地下鉄')">地下鉄</button>
-  <button id="nav-etc" onclick="setCategory('その他')">その他</button>
-  <button id="nav-material" onclick="setCategory('材料')">材料</button>
-  <button id="nav-data" onclick="setCategory('資料')">資料</button>
-  <button id="nav-fav" onclick="setCategory('よく使う')">よく使う</button>
-  <span class="nav-item-group">
-    <button id="nav-settings" onclick="showSection('settings')">設定</button>
-    <span id="appVersionLabel" class="app-version-label">v0.0.1</span>
-  </span>
+  <div class="nav">
+    <button id="nav-all" class="active" onclick="setCategory('all')">すべて</button>
+    <button id="nav-keio" onclick="setCategory('京王')">京王</button>
+    <button id="nav-jr" onclick="setCategory('JR')">JR</button>
+    <button id="nav-ote" onclick="setCategory('大手私鉄')">大手私鉄</button>
+    <button id="nav-chika" onclick="setCategory('地下鉄')">地下鉄</button>
+    <button id="nav-etc" onclick="setCategory('その他')">その他</button>
+    <button id="nav-material" onclick="setCategory('材料')">材料</button>
+    <button id="nav-data" onclick="setCategory('資料')">資料</button>
+    <button id="nav-fav" onclick="setCategory('よく使う')">よく使う</button>
+    <span class="nav-item-group">
+      <button id="nav-settings" onclick="showSection('settings')">設定</button>
+      <span id="appVersionLabel" class="app-version-label">v0.0.1</span>
+    </span>
+  </div>
+
+  <section id="section-urls" class="section active">
+    <input id="searchInput" placeholder="タイトル検索"
+           oninput="searchTitle()">
+
+    <div id="urlList"></div>
+  </section>
+
+  <section id="section-settings" class="section">
+    <div class="card">
+      <h3>アカウント設定</h3>
+      <div id="accountSummary" class="account-summary-box">未設定</div>
+      <button class="primary" onclick="openAccountSetupModal(false)">アカウント設定を編集</button>
+    </div>
+
+    <div class="card">
+      <h3>サイト案内</h3>
+      <button class="primary" onclick="openWelcomeModal()">最初の説明を表示</button>
+    </div>
+
+    <div class="card">
+      <h3>クラウド同期</h3>
+      <button class="primary" onclick="cloudSave()">クラウド保存</button>
+      <button class="gray" onclick="cloudLoad()">クラウド受信</button>
+    </div>
+
+    <div class="card">
+      <h3>URL・お知らせ追加／公開設定（パスワード必要）</h3>
+      <input id="passInput" type="password" placeholder="パスワードを入力">
+      <button class="primary" onclick="checkPass()">認証</button>
+      <button id="openAddBtn" class="gray" style="display:none;" onclick="openAddModal()">新規追加画面を開く</button>
+      <div id="passAuthStatus" style="margin-top:8px; font-size:14px;"></div>
+    </div>
+
+    <div id="accountManageCard" class="card" style="display:none;">
+      <h3>登録アカウント管理（許可・拒否）</h3>
+      <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">許可したアカウントのみサイトを表示できます。拒否または未許可のアカウントはサイトを閲覧できません。</p>
+      <div id="accountManageList"></div>
+    </div>
+
+    <div id="versionUpdateCard" class="card" style="display:none;">
+      <h3>アプリバージョン管理</h3>
+      <div id="currentVersionText" style="margin-bottom:10px; font-size:14px;">現在のバージョン: 0.0.1</div>
+      <button id="bumpVersionBtn" class="primary" onclick="bumpAppVersion()">バージョンを更新（次へ）</button>
+    </div>
+
+    <div class="card">
+      <h3>テーマ切り替え</h3>
+      <button class="primary" onclick="toggleTheme()">ライト / ダーク切り替え</button>
+    </div>
+  </section>
 </div>
 
-<section id="section-urls" class="section active">
-  <input id="searchInput" placeholder="タイトル検索"
-         oninput="searchTitle()">
+<!-- 許可待ち・拒否アカウント用ブロック画面 -->
+<div id="accessGateOverlay" class="access-gate-overlay">
+  <div class="access-gate-card">
+    <h2 id="accessGateTitle">アクセス制限中</h2>
+    <p id="accessGateMessage">このアカウントは現在サイトを表示できません。</p>
+    <div id="accessGateAccountInfo" class="account-summary-box" style="text-align:left;"></div>
+    <button class="gray" onclick="openAccountSetupModal(false)">アカウント情報を変更する</button>
 
-  <div id="urlList"></div>
-</section>
-
-<section id="section-settings" class="section">
-  <div class="card">
-    <h3>サイト案内</h3>
-    <button class="primary" onclick="openWelcomeModal()">最初の説明を表示</button>
+    <div class="access-gate-admin">
+      <input id="gateAdminPassInput" type="password" placeholder="管理者パスワード">
+      <button class="primary" onclick="unlockGateAsAdmin()">管理者として開く</button>
+    </div>
   </div>
+</div>
 
-  <div class="card">
-    <h3>クラウド同期</h3>
-    <button class="primary" onclick="cloudSave()">クラウド保存</button>
-    <button class="gray" onclick="cloudLoad()">クラウド受信</button>
-  </div>
+<!-- アカウント設定ポップアップ（最初に表示） -->
+<div id="accountSetupModalBg" class="modal-bg">
+  <div class="modal welcome-modal">
+    <h3 id="accountModalTitle">アカウント設定</h3>
+    <p class="welcome-lead" style="margin-bottom:14px;">ご利用を始める前にアカウント情報を設定してください。設定完了後にサイトの説明が表示されます。</p>
 
-  <div class="card">
-    <h3>URL・お知らせ追加／公開設定（パスワード必要）</h3>
-    <input id="passInput" type="password" placeholder="パスワードを入力">
-    <button class="primary" onclick="checkPass()">認証</button>
-    <button id="openAddBtn" class="gray" style="display:none;" onclick="openAddModal()">新規追加画面を開く</button>
-    <div id="passAuthStatus" style="margin-top:8px; font-size:14px;"></div>
-  </div>
+    <label class="field-label" for="accountNameInput">ニックネーム（必須）</label>
+    <input id="accountNameInput" placeholder="例：鉄道ファン">
 
-  <div id="versionUpdateCard" class="card" style="display:none;">
-    <h3>アプリバージョン管理</h3>
-    <div id="currentVersionText" style="margin-bottom:10px; font-size:14px;">現在のバージョン: 0.0.1</div>
-    <button id="bumpVersionBtn" class="primary" onclick="bumpAppVersion()">バージョンを更新（次へ）</button>
-  </div>
+    <label class="field-label" for="accountIdInput">ユーザーID（任意）</label>
+    <input id="accountIdInput" placeholder="例：tetsudo_01">
 
-  <div class="card">
-    <h3>テーマ切り替え</h3>
-    <button class="primary" onclick="toggleTheme()">ライト / ダーク切り替え</button>
+    <label class="field-label" for="accountThemeSelect">表示テーマ</label>
+    <select id="accountThemeSelect">
+      <option value="dark">ダークモード</option>
+      <option value="light">ライトモード</option>
+    </select>
+
+    <div class="modal-buttons">
+      <button id="accountCancelBtn" class="gray" style="display:none;" onclick="closeAccountSetupModal()">閉じる</button>
+      <button id="accountSaveBtn" class="primary" onclick="saveAccountSetup()">設定して説明を見る</button>
+    </div>
   </div>
-</section>
+</div>
 
 <!-- お知らせポップアップ -->
 <div id="infoModalBg" class="modal-bg">
@@ -761,7 +957,7 @@ body.light .welcome-link {
 </div>
 
 <!-- 最初の説明ポップアップ -->
-<div id="welcomeModalBg" class="modal-bg" style="display:flex;">
+<div id="welcomeModalBg" class="modal-bg">
   <div class="modal welcome-modal">
     <h3>tetsudo-site4 へようこそ</h3>
     <div class="welcome-body">
@@ -860,7 +1056,7 @@ body.light .welcome-link {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
-import { getDatabase, ref, set, onValue, get } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+import { getDatabase, ref, set, update, remove, onValue, get } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 
 /* Firebase設定 */
@@ -880,6 +1076,267 @@ const auth = getAuth();
 
 /* 1週間（7日）のミリ秒 */
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/* 端末固有アカウントキー生成 */
+function generateAccountKey(){
+  return "acc_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+}
+
+/* アカウント情報の読み込み・表示 */
+let accountProfile = JSON.parse(localStorage.getItem("accountProfile") || "null");
+if(accountProfile && !accountProfile.accountKey){
+  accountProfile.accountKey = generateAccountKey();
+  localStorage.setItem("accountProfile", JSON.stringify(accountProfile));
+}
+
+let accountsMap = JSON.parse(localStorage.getItem("accountsMap") || "{}");
+let showWelcomeAfterAccount = false;
+let isAuthed = false;
+
+function getCurrentAccountStatus(){
+  if(!accountProfile || !accountProfile.accountKey) return "unregistered";
+  const record = accountsMap[accountProfile.accountKey];
+  if(record && record.status) return record.status;
+  return accountProfile.status || "pending";
+}
+
+function statusLabelText(status){
+  if(status === "approved") return "許可済み";
+  if(status === "rejected") return "拒否";
+  return "許可待ち";
+}
+
+/* 許可されたアカウントのみサイトを表示する制御 */
+function applyAccountAccessGate(){
+  const gateOverlay = document.getElementById("accessGateOverlay");
+  const siteWrapper = document.getElementById("siteWrapper");
+  const gateTitle = document.getElementById("accessGateTitle");
+  const gateMessage = document.getElementById("accessGateMessage");
+  const gateAccountInfo = document.getElementById("accessGateAccountInfo");
+
+  /* 管理者認証済みであれば閲覧・管理可能 */
+  if(isAuthed){
+    gateOverlay.style.display = "none";
+    siteWrapper.style.display = "block";
+    return;
+  }
+
+  /* アカウント未登録時は初回設定モーダルを優先表示 */
+  if(!accountProfile || !accountProfile.name){
+    gateOverlay.style.display = "none";
+    siteWrapper.style.display = "block";
+    return;
+  }
+
+  const status = getCurrentAccountStatus();
+  if(status === "approved"){
+    gateOverlay.style.display = "none";
+    siteWrapper.style.display = "block";
+  }else{
+    siteWrapper.style.display = "none";
+    document.getElementById("welcomeModalBg").style.display = "none";
+    gateOverlay.style.display = "flex";
+
+    const idLine = accountProfile.userId ? `<br>ユーザーID: ${escapeHtml(accountProfile.userId)}` : "";
+    gateAccountInfo.innerHTML = `ニックネーム: <strong>${escapeHtml(accountProfile.name)}</strong>${idLine}<br>現在の状態: <strong>${statusLabelText(status)}</strong>`;
+
+    if(status === "rejected"){
+      gateTitle.textContent = "アクセスが拒否されています";
+      gateMessage.textContent = "このアカウントは管理者によって拒否設定されているため、サイトを表示できません。";
+    }else{
+      gateTitle.textContent = "アカウントの許可待ちです";
+      gateMessage.textContent = "アカウントが追加されました。管理者が「許可」に設定するとサイトが表示されます。";
+    }
+  }
+}
+
+/* Firebaseにアカウント情報を登録・更新 */
+async function syncCurrentAccountToCloud(){
+  if(!accountProfile || !accountProfile.accountKey || !accountProfile.name) return;
+  const existing = accountsMap[accountProfile.accountKey];
+  const status = existing && existing.status ? existing.status : (accountProfile.status || "pending");
+  const payload = {
+    accountKey: accountProfile.accountKey,
+    name: accountProfile.name,
+    userId: accountProfile.userId || "",
+    status,
+    createdAt: Number((existing && existing.createdAt) || accountProfile.createdAt || Date.now()),
+    updatedAt: Date.now()
+  };
+  accountsMap[accountProfile.accountKey] = payload;
+  localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
+  try{
+    await set(ref(db, `accounts/${accountProfile.accountKey}`), payload);
+  }catch(e){
+    console.warn("アカウント同期エラー:", e);
+  }
+}
+
+/* 管理者用：登録アカウント一覧の描画 */
+function renderAccountManageList(){
+  const card = document.getElementById("accountManageCard");
+  const listEl = document.getElementById("accountManageList");
+  if(!card || !listEl) return;
+
+  card.style.display = isAuthed ? "block" : "none";
+  if(!isAuthed) return;
+
+  const entries = Object.values(accountsMap || {})
+    .filter(acc => acc && acc.accountKey)
+    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+  if(entries.length === 0){
+    listEl.innerHTML = `<div style="font-size:14px; color:var(--text-muted);">登録されたアカウントはまだありません。</div>`;
+    return;
+  }
+
+  listEl.innerHTML = entries.map(acc => {
+    const status = acc.status || "pending";
+    const statusClass = status === "approved"
+      ? "status-approved"
+      : (status === "rejected" ? "status-rejected" : "status-pending");
+    const isSelf = accountProfile && accountProfile.accountKey === acc.accountKey;
+    const selfBadge = isSelf ? `<span class="visibility-badge" style="margin-left:6px;">自分</span>` : "";
+    const idText = acc.userId ? `ID: ${escapeHtml(acc.userId)}` : "ID: 未設定";
+
+    return `
+      <div class="account-row">
+        <div class="account-row-info">
+          <div>
+            <strong>${escapeHtml(acc.name || "名称未設定")}</strong>${selfBadge}
+            <span class="status-pill ${statusClass}" style="margin-left:8px;">${statusLabelText(status)}</span>
+          </div>
+          <div style="font-size:12.5px; color:var(--text-muted);">${idText}</div>
+        </div>
+        <div class="account-row-actions">
+          <button class="success" onclick="setAccountStatus('${escapeHtml(acc.accountKey)}', 'approved')">許可</button>
+          <button class="danger" onclick="setAccountStatus('${escapeHtml(acc.accountKey)}', 'rejected')">拒否</button>
+          <button class="gray" onclick="deleteAccountRecord('${escapeHtml(acc.accountKey)}')">削除</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.setAccountStatus = async function(accountKey, newStatus){
+  if(!isAuthed || !accountsMap[accountKey]) return;
+  accountsMap[accountKey].status = newStatus;
+  accountsMap[accountKey].updatedAt = Date.now();
+  localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
+
+  if(accountProfile && accountProfile.accountKey === accountKey){
+    accountProfile.status = newStatus;
+    localStorage.setItem("accountProfile", JSON.stringify(accountProfile));
+    renderAccountSummary();
+  }
+
+  renderAccountManageList();
+  applyAccountAccessGate();
+
+  try{
+    await update(ref(db, `accounts/${accountKey}`), {
+      status: newStatus,
+      updatedAt: Date.now()
+    });
+  }catch(e){
+    console.warn("アカウント状態更新エラー:", e);
+  }
+};
+
+window.deleteAccountRecord = async function(accountKey){
+  if(!isAuthed || !accountsMap[accountKey]) return;
+  if(!confirm("このアカウントを一覧から削除しますか？")) return;
+  delete accountsMap[accountKey];
+  localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
+  renderAccountManageList();
+  applyAccountAccessGate();
+
+  try{
+    await remove(ref(db, `accounts/${accountKey}`));
+  }catch(e){
+    console.warn("アカウント削除エラー:", e);
+  }
+};
+
+function renderAccountSummary(){
+  const summaryEl = document.getElementById("accountSummary");
+  if(!summaryEl) return;
+  if(accountProfile && accountProfile.name){
+    const status = getCurrentAccountStatus();
+    const idLine = accountProfile.userId ? `<br>ユーザーID: ${escapeHtml(accountProfile.userId)}` : "";
+    summaryEl.innerHTML = `ニックネーム: <strong>${escapeHtml(accountProfile.name)}</strong>${idLine}<br>アクセス状態: <strong>${statusLabelText(status)}</strong>`;
+  }else{
+    summaryEl.textContent = "未設定";
+  }
+}
+
+window.openAccountSetupModal = function(isInitialFlow){
+  showWelcomeAfterAccount = Boolean(isInitialFlow);
+  document.getElementById("accountModalTitle").textContent = isInitialFlow ? "初回アカウント設定" : "アカウント設定の編集";
+  document.getElementById("accountSaveBtn").textContent = isInitialFlow ? "設定して次へ" : "保存する";
+  document.getElementById("accountCancelBtn").style.display = isInitialFlow ? "none" : "inline-block";
+
+  document.getElementById("accountNameInput").value = (accountProfile && accountProfile.name) ? accountProfile.name : "";
+  document.getElementById("accountIdInput").value = (accountProfile && accountProfile.userId) ? accountProfile.userId : "";
+  document.getElementById("accountThemeSelect").value = document.body.classList.contains("light") ? "light" : "dark";
+
+  document.getElementById("accountSetupModalBg").style.display = "flex";
+};
+
+window.closeAccountSetupModal = function(){
+  if(showWelcomeAfterAccount && (!accountProfile || !accountProfile.name)){
+    alert("ニックネームを入力してアカウント設定を完了してください");
+    return;
+  }
+  document.getElementById("accountSetupModalBg").style.display = "none";
+};
+
+window.saveAccountSetup = async function(){
+  const name = document.getElementById("accountNameInput").value.trim();
+  const userId = document.getElementById("accountIdInput").value.trim();
+  const theme = document.getElementById("accountThemeSelect").value;
+
+  if(!name){
+    alert("ニックネームを入力してください");
+    return;
+  }
+
+  const accountKey = (accountProfile && accountProfile.accountKey) ? accountProfile.accountKey : generateAccountKey();
+  const currentStatus = getCurrentAccountStatus();
+  const status = currentStatus === "unregistered" ? "pending" : currentStatus;
+
+  accountProfile = {
+    accountKey,
+    name,
+    userId,
+    status,
+    createdAt: (accountProfile && accountProfile.createdAt) || Date.now(),
+    updatedAt: Date.now()
+  };
+  localStorage.setItem("accountProfile", JSON.stringify(accountProfile));
+
+  if(theme === "light"){
+    document.body.classList.add("light");
+    localStorage.setItem("theme", "light");
+  }else{
+    document.body.classList.remove("light");
+    localStorage.setItem("theme", "dark");
+  }
+
+  await syncCurrentAccountToCloud();
+  renderAccountSummary();
+  renderAccountManageList();
+  document.getElementById("accountSetupModalBg").style.display = "none";
+
+  applyAccountAccessGate();
+
+  if(showWelcomeAfterAccount){
+    showWelcomeAfterAccount = false;
+    if(getCurrentAccountStatus() === "approved" || isAuthed){
+      openWelcomeModal();
+    }
+  }
+};
 
 /* アプリ起動（スタンドアロン表示）判定 */
 function isStandaloneApp(){
@@ -983,7 +1440,6 @@ let lastSeenLogId = Number(localStorage.getItem("lastSeenLogId") || "0");
 
 let currentCategory = "all";
 let editTarget = null; // { type: "url" | "announcement", index: number } | null
-let isAuthed = false;
 let searchKeyword = "";
 
 /* 全角英数を半角に、カタカナをひらがなに変換 */
@@ -1520,19 +1976,36 @@ window.changeVisibility = function(index, visibility){
   render();
 };
 
+function activateAdminMode(){
+  isAuthed = true;
+  document.getElementById("openAddBtn").style.display="inline-block";
+  document.getElementById("passAuthStatus").textContent="認証済み：URL・お知らせの公開設定・アカウント許可管理・追加・編集・削除が可能です";
+  renderAppVersionUI();
+  renderAccountManageList();
+  applyAccountAccessGate();
+  updateNotifBadge();
+  render();
+  renderAnnouncements();
+}
+
 /* パスワード認証 */
 window.checkPass = function(){
   if(document.getElementById("passInput").value==="0829"){
-    isAuthed = true;
-    document.getElementById("openAddBtn").style.display="inline-block";
-    document.getElementById("passAuthStatus").textContent="認証済み：URL・お知らせの公開設定・追加・編集・削除が可能です";
+    activateAdminMode();
     alert("認証成功");
-    renderAppVersionUI();
-    updateNotifBadge();
-    render();
-    renderAnnouncements();
   }else{
     alert("違います");
+  }
+};
+
+/* ブロック画面からの管理者認証 */
+window.unlockGateAsAdmin = function(){
+  if(document.getElementById("gateAdminPassInput").value==="0829"){
+    activateAdminMode();
+    showSection("settings");
+    alert("管理者として認証しました");
+  }else{
+    alert("パスワードが違います");
   }
 };
 
@@ -1696,6 +2169,7 @@ window.cloudSave = async function(){
   await set(ref(db,"announcements"), announcements);
   await set(ref(db,"updateLogs"), updateLogs);
   await set(ref(db,"appVersion"), appVersion);
+  await set(ref(db,"accounts"), accountsMap);
   alert("クラウドに保存しました");
 };
 
@@ -1719,6 +2193,15 @@ window.cloudLoad = async function(){
     localStorage.setItem("appVersion", appVersion);
   }
 
+  const accSnap = await get(ref(db,"accounts"));
+  if(accSnap.exists()){
+    accountsMap = accSnap.val() || {};
+    localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
+  }
+
+  renderAccountSummary();
+  renderAccountManageList();
+  applyAccountAccessGate();
   renderAppVersionUI();
   updateNotifBadge();
   render();
@@ -1758,6 +2241,18 @@ onValue(ref(db,"appVersion"), snap=>{
   }
 });
 
+onValue(ref(db,"accounts"), snap=>{
+  accountsMap = snap.val() || {};
+  localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
+  if(accountProfile && accountProfile.accountKey && accountsMap[accountProfile.accountKey]){
+    accountProfile.status = accountsMap[accountProfile.accountKey].status || accountProfile.status;
+    localStorage.setItem("accountProfile", JSON.stringify(accountProfile));
+  }
+  renderAccountSummary();
+  renderAccountManageList();
+  applyAccountAccessGate();
+});
+
 /* テーマ切り替え */
 window.toggleTheme = function(){
   document.body.classList.toggle("light");
@@ -1770,10 +2265,23 @@ if(localStorage.getItem("theme")==="light"){
 
 window.matchMedia("(display-mode: standalone)").addEventListener("change", renderAppVersionUI);
 
-/* 初期化 */
+/* 初期化：未設定ならアカウント設定を先に表示し、完了後に許可状態を確認して説明を表示 */
+renderAccountSummary();
+if(!accountProfile || !accountProfile.name){
+  openAccountSetupModal(true);
+}else{
+  applyAccountAccessGate();
+  if(getCurrentAccountStatus() === "approved"){
+    openWelcomeModal();
+  }
+}
+
 renderAppVersionUI();
 updateNotifBadge();
-signInAnonymously(auth).then(()=>cloudLoad());
+signInAnonymously(auth).then(async ()=>{
+  await syncCurrentAccountToCloud();
+  await cloudLoad();
+});
 render();
 renderAnnouncements();
 </script>
