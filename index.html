@@ -56,7 +56,7 @@ body {
 header {
   position:relative;
   background:linear-gradient(135deg, #0a2540 0%, #0d47a1 55%, #0066cc 100%);
-  padding:16px 104px;
+  padding:16px 124px;
   text-align:center;
   font-size:21px;
   font-weight:800;
@@ -75,9 +75,8 @@ header {
   margin-top:2px;
 }
 
-.notif-btn {
+.header-btn {
   position:absolute;
-  right:14px;
   top:50%;
   transform:translateY(-50%);
   background:rgba(255, 255, 255, 0.14);
@@ -94,9 +93,17 @@ header {
   transition:background-color 0.2s ease, transform 0.15s ease;
 }
 
-.notif-btn:hover {
+.header-btn:hover {
   background:rgba(255, 255, 255, 0.24);
   transform:translateY(-50%) scale(1.03);
+}
+
+.info-btn {
+  left:14px;
+}
+
+.notif-btn {
+  right:14px;
 }
 
 .notif-badge {
@@ -189,7 +196,7 @@ header {
   color:var(--text-muted);
 }
 
-/* URLカード（駅名標・行先表示風） */
+/* URLカード・お知らせカード */
 .item {
   background:var(--bg-surface);
   padding:18px 20px;
@@ -205,6 +212,10 @@ header {
   cursor:pointer;
   box-shadow:var(--shadow-card);
   transition:transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.item.no-link {
+  cursor:default;
 }
 
 .item:hover {
@@ -392,6 +403,14 @@ button:active {
 
 .modal.notif-modal {
   max-width:740px;
+}
+
+.field-label {
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  color:var(--text-muted);
+  margin-bottom:5px;
 }
 
 .modal input,
@@ -600,13 +619,18 @@ body.light .welcome-link {
 
 @media (max-width: 640px) {
   header {
-    font-size:18px;
-    padding:14px 86px;
+    font-size:17px;
+    padding:14px 96px;
+  }
+  .header-btn {
+    padding:6px 10px;
+    font-size:12px;
+  }
+  .info-btn {
+    left:10px;
   }
   .notif-btn {
     right:10px;
-    padding:6px 10px;
-    font-size:12px;
   }
   .item {
     flex-direction:column;
@@ -630,9 +654,12 @@ body.light .welcome-link {
 <body>
 
 <header>
+  <button class="header-btn info-btn" onclick="openInfoModal()">
+    <span>お知らせ</span>
+  </button>
   <span>tetsudo-site4</span>
   <span class="header-sub">RAILWAY URL &amp; ARCHIVE BOARD</span>
-  <button class="notif-btn" onclick="openNotifModal()">
+  <button class="notif-btn header-btn" onclick="openNotifModal()">
     <span>通知</span>
     <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
   </button>
@@ -671,7 +698,7 @@ body.light .welcome-link {
   </div>
 
   <div class="card">
-    <h3>URL追加・公開設定（パスワード必要）</h3>
+    <h3>URL・お知らせ追加／公開設定（パスワード必要）</h3>
     <input id="passInput" type="password" placeholder="パスワードを入力">
     <button class="primary" onclick="checkPass()">認証</button>
     <button id="openAddBtn" class="gray" style="display:none;" onclick="openAddModal()">新規追加画面を開く</button>
@@ -683,6 +710,17 @@ body.light .welcome-link {
     <button class="primary" onclick="toggleTheme()">ライト / ダーク切り替え</button>
   </div>
 </section>
+
+<!-- お知らせポップアップ -->
+<div id="infoModalBg" class="modal-bg">
+  <div class="modal notif-modal">
+    <h3>お知らせ</h3>
+    <div id="infoListBody"></div>
+    <div class="modal-buttons">
+      <button class="primary" onclick="closeInfoModal()">閉じる</button>
+    </div>
+  </div>
+</div>
 
 <!-- 最初の説明ポップアップ -->
 <div id="welcomeModalBg" class="modal-bg" style="display:flex;">
@@ -704,7 +742,7 @@ body.light .welcome-link {
       <div class="welcome-caution">
         <div class="welcome-caution-title">注意事項</div>
         <ul class="welcome-caution-list">
-          <li>無断転載は禁止です。</li>
+          <li>無題転載は禁止です。</li>
           <li>詳細内容以外のことも録音されている場合があります。</li>
           <li>一部変な音が入ってる可能性があります。</li>
         </ul>
@@ -740,28 +778,38 @@ body.light .welcome-link {
   </div>
 </div>
 
+<!-- 新規追加・編集モーダル（URL／お知らせ） -->
 <div id="modalBg" class="modal-bg">
   <div class="modal">
     <h3 id="modalTitle">新規追加</h3>
 
-    <input id="formTitle" placeholder="タイトル">
-    <input id="formUrl" placeholder="URL">
-    <textarea id="formDetail" placeholder="詳細"></textarea>
-
-    <select id="formCategory">
-      <option value="京王">京王</option>
-      <option value="JR">JR</option>
-      <option value="大手私鉄">大手私鉄</option>
-      <option value="地下鉄">地下鉄</option>
-      <option value="その他">その他</option>
-      <option value="材料">材料</option>
-      <option value="資料">資料</option>
-      <option value="よく使う">よく使う</option>
+    <label class="field-label" for="formEntryType">追加する項目</label>
+    <select id="formEntryType" onchange="toggleFormFieldsByType()">
+      <option value="url">URL</option>
+      <option value="announcement">お知らせ</option>
     </select>
 
+    <input id="formTitle" placeholder="タイトル">
+    <input id="formUrl" placeholder="URL（お知らせの場合は任意）">
+    <textarea id="formDetail" placeholder="詳細"></textarea>
+
+    <div id="categoryFieldWrap">
+      <label class="field-label" for="formCategory">カテゴリ</label>
+      <select id="formCategory">
+        <option value="京王">京王</option>
+        <option value="JR">JR</option>
+        <option value="大手私鉄">大手私鉄</option>
+        <option value="地下鉄">地下鉄</option>
+        <option value="その他">その他</option>
+        <option value="材料">材料</option>
+        <option value="資料">資料</option>
+        <option value="よく使う">よく使う</option>
+      </select>
+    </div>
+
+    <label class="field-label" for="formVisibility">公開設定</label>
     <select id="formVisibility">
       <option value="公開">公開</option>
-      <option value="限定公開">限定公開</option>
       <option value="非公開">非公開</option>
     </select>
 
@@ -795,6 +843,11 @@ const auth = getAuth();
 /* 1週間（7日）のミリ秒 */
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
+/* 公開設定の正規化（公開 / 非公開 のみ） */
+function normalizeVisibility(vis){
+  return vis === "非公開" ? "非公開" : "公開";
+}
+
 /* 最初の説明ポップアップ */
 window.openWelcomeModal = function(){
   document.getElementById("welcomeModalBg").style.display = "flex";
@@ -817,19 +870,31 @@ function pruneExpiredLogs(logs){
 function normalizeUrls(rawList){
   return (Array.isArray(rawList) ? rawList : []).map((item, idx) => ({
     ...item,
-    visibility: item.visibility || "公開",
+    visibility: normalizeVisibility(item.visibility),
+    createdAt: Number(item.createdAt || item.id || (idx + 1))
+  }));
+}
+
+function normalizeAnnouncements(rawList){
+  return (Array.isArray(rawList) ? rawList : []).map((item, idx) => ({
+    ...item,
+    title: String(item.title || ""),
+    url: String(item.url || ""),
+    detail: String(item.detail || ""),
+    visibility: normalizeVisibility(item.visibility),
     createdAt: Number(item.createdAt || item.id || (idx + 1))
   }));
 }
 
 /* ローカルデータ */
 let urls = normalizeUrls(JSON.parse(localStorage.getItem("urls") || "[]"));
+let announcements = normalizeAnnouncements(JSON.parse(localStorage.getItem("announcements") || "[]"));
 let updateLogs = pruneExpiredLogs(JSON.parse(localStorage.getItem("updateLogs") || "[]"));
 localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
 let lastSeenLogId = Number(localStorage.getItem("lastSeenLogId") || "0");
 
 let currentCategory = "all";
-let editIndex = null;
+let editTarget = null; // { type: "url" | "announcement", index: number } | null
 let isAuthed = false;
 let searchKeyword = "";
 
@@ -1031,13 +1096,100 @@ function escapeHtml(str){
     .replace(/\n/g, "<br>");
 }
 
-/* 公開状態ごとの表示可否 */
+/* 公開状態ごとの表示可否（公開 / 非公開） */
 function canViewVisibility(vis){
-  const visibility = vis || "公開";
-  if(visibility === "公開") return true;
-  if(visibility === "限定公開" || visibility === "非公開") return isAuthed;
-  return false;
+  return normalizeVisibility(vis) === "公開" || isAuthed;
 }
+
+/* お知らせ一覧描画 */
+function renderAnnouncements(){
+  const container = document.getElementById("infoListBody");
+  const visibleItems = announcements
+    .map((item, index) => ({ item: { ...item, visibility: normalizeVisibility(item.visibility) }, index }))
+    .filter(obj => canViewVisibility(obj.item.visibility))
+    .sort((a, b) => (b.item.createdAt || 0) - (a.item.createdAt || 0));
+
+  if(visibleItems.length === 0){
+    container.innerHTML = `<p style="text-align:center; opacity:0.7; margin:18px 0;">現在表示できるお知らせはありません</p>`;
+    return;
+  }
+
+  container.innerHTML = visibleItems.map(({ item, index: realIndex }) => {
+    const badgeHtml = isAuthed || item.visibility !== "公開"
+      ? `<span class="visibility-badge">${item.visibility}</span>`
+      : "";
+
+    let buttonsHtml = "";
+    if(isAuthed){
+      buttonsHtml = `
+        <select aria-label="お知らせ公開設定" onchange="changeAnnouncementVisibility(${realIndex}, this.value)">
+          <option value="公開" ${item.visibility === "公開" ? "selected" : ""}>公開</option>
+          <option value="非公開" ${item.visibility === "非公開" ? "selected" : ""}>非公開</option>
+        </select>
+        <button class="gray" onclick="openEditAnnouncementModal(${realIndex})">編集</button>
+        <button class="danger" onclick="removeAnnouncement(${realIndex})">削除</button>
+      `;
+    }
+
+    const hasUrl = Boolean(item.url && item.url.trim());
+    const linkHtml = hasUrl
+      ? `<div style="margin-top:10px;"><a class="welcome-link" href="${escapeHtml(item.url.trim())}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">${escapeHtml(item.url.trim())}</a></div>`
+      : "";
+
+    return `
+      <div class="item no-link" style="border-left-color:#38bdf8; margin-bottom:12px;">
+        <div class="item-inner" style="width:100%;">
+          <div class="item-title">${escapeHtml(item.title)}${badgeHtml}</div>
+          <div class="item-detail">${escapeHtml(item.detail)}</div>
+          ${linkHtml}
+        </div>
+        <div class="item-buttons">${buttonsHtml}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.openInfoModal = function(){
+  renderAnnouncements();
+  document.getElementById("infoModalBg").style.display = "flex";
+};
+
+window.closeInfoModal = function(){
+  document.getElementById("infoModalBg").style.display = "none";
+};
+
+window.changeAnnouncementVisibility = function(index, visibility){
+  if(!isAuthed) return;
+  announcements[index].visibility = normalizeVisibility(visibility);
+  localStorage.setItem("announcements", JSON.stringify(announcements));
+  renderAnnouncements();
+};
+
+window.openEditAnnouncementModal = function(index){
+  if(!isAuthed) return;
+  editTarget = { type: "announcement", index };
+  const item = announcements[index];
+
+  document.getElementById("modalTitle").textContent = "お知らせを編集";
+  document.getElementById("modalSubmitBtn").textContent = "上書き保存";
+  document.getElementById("formEntryType").value = "announcement";
+  document.getElementById("formEntryType").disabled = true;
+  document.getElementById("formTitle").value = item.title || "";
+  document.getElementById("formUrl").value = item.url || "";
+  document.getElementById("formDetail").value = item.detail || "";
+  document.getElementById("formVisibility").value = normalizeVisibility(item.visibility);
+
+  toggleFormFieldsByType();
+  document.getElementById("modalBg").style.display = "flex";
+};
+
+window.removeAnnouncement = function(index){
+  if(!isAuthed) return;
+  if(!confirm("このお知らせを削除しますか？")) return;
+  announcements.splice(index, 1);
+  localStorage.setItem("announcements", JSON.stringify(announcements));
+  renderAnnouncements();
+};
 
 /* 通知バッジ更新 */
 function updateNotifBadge(){
@@ -1189,7 +1341,7 @@ function render(){
   let indexed = urls.map((item, index) => ({
     item: {
       ...item,
-      visibility: item.visibility || "公開",
+      visibility: normalizeVisibility(item.visibility),
       createdAt: Number(item.createdAt || item.id || (index + 1))
     },
     index
@@ -1243,7 +1395,6 @@ function render(){
       buttonsHtml = `
         <select aria-label="公開設定" onchange="changeVisibility(${realIndex}, this.value)">
           <option value="公開" ${item.visibility === "公開" ? "selected" : ""}>公開</option>
-          <option value="限定公開" ${item.visibility === "限定公開" ? "selected" : ""}>限定公開</option>
           <option value="非公開" ${item.visibility === "非公開" ? "selected" : ""}>非公開</option>
         </select>
         <button class="gray" onclick="openEditModal(${realIndex})">編集</button>
@@ -1275,7 +1426,7 @@ function render(){
 /* カードごとの公開設定変更 */
 window.changeVisibility = function(index, visibility){
   if(!isAuthed) return;
-  urls[index].visibility = visibility;
+  urls[index].visibility = normalizeVisibility(visibility);
   localStorage.setItem("urls", JSON.stringify(urls));
   updateNotifBadge();
   render();
@@ -1286,12 +1437,26 @@ window.checkPass = function(){
   if(document.getElementById("passInput").value==="0829"){
     isAuthed = true;
     document.getElementById("openAddBtn").style.display="inline-block";
-    document.getElementById("passAuthStatus").textContent="認証済み：各カードの公開設定・追加・編集・削除が可能です";
+    document.getElementById("passAuthStatus").textContent="認証済み：URL・お知らせの公開設定・追加・編集・削除が可能です";
     alert("認証成功");
     updateNotifBadge();
     render();
+    renderAnnouncements();
   }else{
     alert("違います");
+  }
+};
+
+window.toggleFormFieldsByType = function(){
+  const type = document.getElementById("formEntryType").value;
+  const catWrap = document.getElementById("categoryFieldWrap");
+  const urlInput = document.getElementById("formUrl");
+  if(type === "announcement"){
+    catWrap.style.display = "none";
+    urlInput.placeholder = "リンクURL（任意）";
+  }else{
+    catWrap.style.display = "block";
+    urlInput.placeholder = "URL";
   }
 };
 
@@ -1301,35 +1466,41 @@ window.openAddModal = function(){
     alert("パスワード認証が必要です");
     return;
   }
-  editIndex=null;
+  editTarget = null;
 
   document.getElementById("modalTitle").textContent="新規追加";
   document.getElementById("modalSubmitBtn").textContent = "追加する";
 
+  document.getElementById("formEntryType").disabled = false;
+  document.getElementById("formEntryType").value = "url";
   document.getElementById("formTitle").value="";
   document.getElementById("formUrl").value="";
   document.getElementById("formDetail").value="";
   document.getElementById("formCategory").value="京王";
   document.getElementById("formVisibility").value="公開";
 
+  toggleFormFieldsByType();
   document.getElementById("modalBg").style.display="flex";
 };
 
-/* モーダル（編集） */
+/* モーダル（URL編集） */
 window.openEditModal = function(i){
   if(!isAuthed) return;
-  editIndex=i;
+  editTarget = { type: "url", index: i };
   const item=urls[i];
 
   document.getElementById("modalTitle").textContent="編集";
   document.getElementById("modalSubmitBtn").textContent = "上書き保存";
 
+  document.getElementById("formEntryType").disabled = true;
+  document.getElementById("formEntryType").value = "url";
   document.getElementById("formTitle").value=item.title;
   document.getElementById("formUrl").value=item.url;
   document.getElementById("formDetail").value=item.detail;
   document.getElementById("formCategory").value=item.category;
-  document.getElementById("formVisibility").value=item.visibility || "公開";
+  document.getElementById("formVisibility").value=normalizeVisibility(item.visibility);
 
+  toggleFormFieldsByType();
   document.getElementById("modalBg").style.display="flex";
 };
 
@@ -1341,18 +1512,68 @@ window.closeModal = function(){
 /* モーダル送信 */
 window.submitModal = function(){
   if(!isAuthed) return;
+  const entryType = document.getElementById("formEntryType").value;
   const title=document.getElementById("formTitle").value.trim();
   const url=document.getElementById("formUrl").value.trim();
   const detail=document.getElementById("formDetail").value.trim();
   const category=document.getElementById("formCategory").value;
-  const visibility=document.getElementById("formVisibility").value;
+  const visibility=normalizeVisibility(document.getElementById("formVisibility").value);
+
+  if(entryType === "announcement"){
+    if(!title){
+      alert("お知らせのタイトルは必須です");
+      return;
+    }
+    if(editTarget && editTarget.type === "announcement"){
+      const prev = announcements[editTarget.index];
+      const createdAt = Number(prev.createdAt || prev.id || Date.now());
+      announcements[editTarget.index] = { title, url, detail, visibility, createdAt };
+      pushLog({
+        action: "更新",
+        category: "お知らせ",
+        title,
+        newDetail: detail,
+        visibility
+      });
+    }else{
+      announcements.push({
+        title,
+        url,
+        detail,
+        visibility,
+        createdAt: Date.now()
+      });
+      pushLog({
+        action: "追加",
+        category: "お知らせ",
+        title,
+        detail,
+        visibility
+      });
+    }
+    localStorage.setItem("announcements", JSON.stringify(announcements));
+    renderAnnouncements();
+    closeModal();
+    return;
+  }
 
   if(!title || !url){
     alert("タイトルとURLは必須です");
     return;
   }
 
-  if(editIndex===null){
+  if(editTarget && editTarget.type === "url"){
+    const prev = urls[editTarget.index];
+    const createdAt = Number(prev.createdAt || prev.id || Date.now());
+    urls[editTarget.index] = { title, url, detail, category, visibility, createdAt };
+    pushLog({
+      action: "更新",
+      category,
+      title,
+      newDetail: detail,
+      visibility
+    });
+  }else{
     const createdAt = Date.now();
     urls.push({ title, url, detail, category, visibility, createdAt });
     pushLog({
@@ -1360,17 +1581,6 @@ window.submitModal = function(){
       category,
       title,
       detail,
-      visibility
-    });
-  }else{
-    const prev = urls[editIndex];
-    const createdAt = Number(prev.createdAt || prev.id || Date.now());
-    urls[editIndex] = { title, url, detail, category, visibility, createdAt };
-    pushLog({
-      action: "更新",
-      category,
-      title,
-      newDetail: detail,
       visibility
     });
   }
@@ -1394,6 +1604,7 @@ window.removeUrl = function(i){
 window.cloudSave = async function(){
   updateLogs = pruneExpiredLogs(updateLogs);
   await set(ref(db,"urlData"), urls);
+  await set(ref(db,"announcements"), announcements);
   await set(ref(db,"updateLogs"), updateLogs);
   alert("クラウドに保存しました");
 };
@@ -1404,12 +1615,17 @@ window.cloudLoad = async function(){
   urls = normalizeUrls(snapshot.val() || []);
   localStorage.setItem("urls", JSON.stringify(urls));
 
+  const annSnap = await get(ref(db,"announcements"));
+  announcements = normalizeAnnouncements(annSnap.val() || []);
+  localStorage.setItem("announcements", JSON.stringify(announcements));
+
   const logSnap = await get(ref(db,"updateLogs"));
   updateLogs = pruneExpiredLogs(logSnap.val() || []);
   localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
 
   updateNotifBadge();
   render();
+  renderAnnouncements();
   alert("クラウドから受信しました");
 };
 
@@ -1418,6 +1634,14 @@ onValue(ref(db,"urlData"), snap=>{
   urls = normalizeUrls(snap.val() || []);
   localStorage.setItem("urls", JSON.stringify(urls));
   render();
+});
+
+onValue(ref(db,"announcements"), snap=>{
+  announcements = normalizeAnnouncements(snap.val() || []);
+  localStorage.setItem("announcements", JSON.stringify(announcements));
+  if(document.getElementById("infoModalBg").style.display === "flex"){
+    renderAnnouncements();
+  }
 });
 
 onValue(ref(db,"updateLogs"), snap=>{
@@ -1443,6 +1667,7 @@ if(localStorage.getItem("theme")==="light"){
 updateNotifBadge();
 signInAnonymously(auth).then(()=>cloudLoad());
 render();
+renderAnnouncements();
 </script>
 
 </body>
