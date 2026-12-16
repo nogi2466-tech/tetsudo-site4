@@ -863,8 +863,8 @@ body.light .welcome-link {
   <section id="section-settings" class="section">
     <div class="card">
       <h3>アカウント設定</h3>
-      <div id="accountSummary" class="account-summary-box">未設定</div>
-      <button class="primary" onclick="openAccountSetupModal(false)">アカウント設定を編集</button>
+      <div id="accountSummary" class="account-summary-box">未入力</div>
+      <button class="primary" onclick="openAccountSetupModal(false)">アカウントを入力し直す</button>
     </div>
 
     <div class="card">
@@ -888,7 +888,7 @@ body.light .welcome-link {
 
     <div id="accountManageCard" class="card" style="display:none;">
       <h3>登録アカウント管理（許可・拒否）</h3>
-      <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">許可したアカウントのみサイトを表示できます。拒否または未許可のアカウントはサイトを閲覧できません。</p>
+      <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">許可したアカウントのみサイトを表示できます。新規・許可待ち・拒否のアカウントはサイトを閲覧できません。</p>
       <div id="accountManageList"></div>
     </div>
 
@@ -911,7 +911,7 @@ body.light .welcome-link {
     <h2 id="accessGateTitle">アクセス制限中</h2>
     <p id="accessGateMessage">このアカウントは現在サイトを表示できません。</p>
     <div id="accessGateAccountInfo" class="account-summary-box" style="text-align:left;"></div>
-    <button class="gray" onclick="openAccountSetupModal(false)">アカウント情報を変更する</button>
+    <button class="gray" onclick="openAccountSetupModal(true)">別のユーザーID・メールアドレスを入力</button>
 
     <div class="access-gate-admin">
       <input id="gateAdminPassInput" type="password" placeholder="管理者パスワード">
@@ -920,17 +920,17 @@ body.light .welcome-link {
   </div>
 </div>
 
-<!-- アカウント設定ポップアップ（最初に表示） -->
+<!-- アカウント設定ポップアップ（毎回最初に表示） -->
 <div id="accountSetupModalBg" class="modal-bg">
   <div class="modal welcome-modal">
     <h3 id="accountModalTitle">アカウント設定</h3>
-    <p class="welcome-lead" style="margin-bottom:14px;">ご利用を始める前にアカウント情報を設定してください。設定完了後にサイトの説明が表示されます。</p>
+    <p class="welcome-lead" style="margin-bottom:14px;">ユーザーIDとメールアドレスを入力してください。許可済みの場合はそのままサイトを表示し、新規の場合は許可されるまで待機します。</p>
 
-    <label class="field-label" for="accountNameInput">ニックネーム（必須）</label>
-    <input id="accountNameInput" placeholder="例：鉄道ファン">
-
-    <label class="field-label" for="accountIdInput">ユーザーID（任意）</label>
+    <label class="field-label" for="accountIdInput">ユーザーID（必須）</label>
     <input id="accountIdInput" placeholder="例：tetsudo_01">
+
+    <label class="field-label" for="accountEmailInput">メールアドレス（必須）</label>
+    <input id="accountEmailInput" type="email" placeholder="例：user@example.com">
 
     <label class="field-label" for="accountThemeSelect">表示テーマ</label>
     <select id="accountThemeSelect">
@@ -940,7 +940,7 @@ body.light .welcome-link {
 
     <div class="modal-buttons">
       <button id="accountCancelBtn" class="gray" style="display:none;" onclick="closeAccountSetupModal()">閉じる</button>
-      <button id="accountSaveBtn" class="primary" onclick="saveAccountSetup()">設定して説明を見る</button>
+      <button id="accountSaveBtn" class="primary" onclick="saveAccountSetup()">次へ進む</button>
     </div>
   </div>
 </div>
@@ -1059,6 +1059,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/fireba
 import { getDatabase, ref, set, update, remove, onValue, get } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 
+/* 管理者パスワード */
+const ADMIN_PASS = "200908292466";
+
 /* Firebase設定 */
 const firebaseConfig = {
   apiKey:"d47572a1cd7e50746a614ef286b5375c",
@@ -1077,27 +1080,46 @@ const auth = getAuth();
 /* 1週間（7日）のミリ秒 */
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/* 端末固有アカウントキー生成 */
-function generateAccountKey(){
-  return "acc_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+/* ユーザーID + メールアドレスから一意キーを生成 */
+function buildAccountKey(userId, email){
+  const raw = `${String(userId || "").trim().toLowerCase()}__${String(email || "").trim().toLowerCase()}`;
+  let hash = 2166136261;
+  for(let i = 0; i < raw.length; i++){
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return "acc_" + (hash >>> 0).toString(36) + "_" + encodeURIComponent(raw).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 48);
 }
 
-/* アカウント情報の読み込み・表示 */
-let accountProfile = JSON.parse(localStorage.getItem("accountProfile") || "null");
-if(accountProfile && !accountProfile.accountKey){
-  accountProfile.accountKey = generateAccountKey();
-  localStorage.setItem("accountProfile", JSON.stringify(accountProfile));
+function findMatchingAccountRecord(userId, email){
+  const targetId = String(userId || "").trim().toLowerCase();
+  const targetEmail = String(email || "").trim().toLowerCase();
+  const key = buildAccountKey(targetId, targetEmail);
+  if(accountsMap && accountsMap[key]){
+    return accountsMap[key];
+  }
+  const list = Object.values(accountsMap || {});
+  const exact = list.find(acc =>
+    String(acc.userId || "").trim().toLowerCase() === targetId &&
+    String(acc.email || "").trim().toLowerCase() === targetEmail
+  );
+  if(exact) return exact;
+  return list.find(acc => String(acc.userId || "").trim().toLowerCase() === targetId) || null;
 }
 
+/* 現在のセッション入力情報（毎回入力させるため初期は空） */
+let currentSessionAccount = null;
 let accountsMap = JSON.parse(localStorage.getItem("accountsMap") || "{}");
 let showWelcomeAfterAccount = false;
 let isAuthed = false;
 
 function getCurrentAccountStatus(){
-  if(!accountProfile || !accountProfile.accountKey) return "unregistered";
-  const record = accountsMap[accountProfile.accountKey];
+  if(!currentSessionAccount || !currentSessionAccount.userId || !currentSessionAccount.email){
+    return "unregistered";
+  }
+  const record = findMatchingAccountRecord(currentSessionAccount.userId, currentSessionAccount.email);
   if(record && record.status) return record.status;
-  return accountProfile.status || "pending";
+  return "pending";
 }
 
 function statusLabelText(status){
@@ -1121,8 +1143,8 @@ function applyAccountAccessGate(){
     return;
   }
 
-  /* アカウント未登録時は初回設定モーダルを優先表示 */
-  if(!accountProfile || !accountProfile.name){
+  /* まだアカウント入力前 */
+  if(!currentSessionAccount || !currentSessionAccount.userId || !currentSessionAccount.email){
     gateOverlay.style.display = "none";
     siteWrapper.style.display = "block";
     return;
@@ -1137,36 +1159,41 @@ function applyAccountAccessGate(){
     document.getElementById("welcomeModalBg").style.display = "none";
     gateOverlay.style.display = "flex";
 
-    const idLine = accountProfile.userId ? `<br>ユーザーID: ${escapeHtml(accountProfile.userId)}` : "";
-    gateAccountInfo.innerHTML = `ニックネーム: <strong>${escapeHtml(accountProfile.name)}</strong>${idLine}<br>現在の状態: <strong>${statusLabelText(status)}</strong>`;
+    gateAccountInfo.innerHTML = `ユーザーID: <strong>${escapeHtml(currentSessionAccount.userId)}</strong><br>メールアドレス: <strong>${escapeHtml(currentSessionAccount.email)}</strong><br>現在の状態: <strong>${statusLabelText(status)}</strong>`;
 
     if(status === "rejected"){
       gateTitle.textContent = "アクセスが拒否されています";
-      gateMessage.textContent = "このアカウントは管理者によって拒否設定されているため、サイトを表示できません。";
+      gateMessage.textContent = "このアカウントは拒否設定されているため、サイトを表示できません。";
     }else{
-      gateTitle.textContent = "アカウントの許可待ちです";
-      gateMessage.textContent = "アカウントが追加されました。管理者が「許可」に設定するとサイトが表示されます。";
+      gateTitle.textContent = "許可待ちです";
+      gateMessage.textContent = "新規アカウント（または未許可）のため、管理者が許可するまでこのまま待機してください。";
     }
   }
 }
 
-/* Firebaseにアカウント情報を登録・更新 */
+/* Firebaseにアカウント情報を登録・同期 */
 async function syncCurrentAccountToCloud(){
-  if(!accountProfile || !accountProfile.accountKey || !accountProfile.name) return;
-  const existing = accountsMap[accountProfile.accountKey];
-  const status = existing && existing.status ? existing.status : (accountProfile.status || "pending");
+  if(!currentSessionAccount || !currentSessionAccount.userId || !currentSessionAccount.email) return;
+  const userId = currentSessionAccount.userId.trim();
+  const email = currentSessionAccount.email.trim();
+  const existing = findMatchingAccountRecord(userId, email);
+  const accountKey = (existing && existing.accountKey) ? existing.accountKey : buildAccountKey(userId, email);
+  const status = (existing && existing.status) ? existing.status : "pending";
+
   const payload = {
-    accountKey: accountProfile.accountKey,
-    name: accountProfile.name,
-    userId: accountProfile.userId || "",
+    accountKey,
+    userId,
+    email,
     status,
-    createdAt: Number((existing && existing.createdAt) || accountProfile.createdAt || Date.now()),
+    createdAt: Number((existing && existing.createdAt) || Date.now()),
     updatedAt: Date.now()
   };
-  accountsMap[accountProfile.accountKey] = payload;
+
+  accountsMap[accountKey] = payload;
   localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
+
   try{
-    await set(ref(db, `accounts/${accountProfile.accountKey}`), payload);
+    await set(ref(db, `accounts/${accountKey}`), payload);
   }catch(e){
     console.warn("アカウント同期エラー:", e);
   }
@@ -1195,18 +1222,15 @@ function renderAccountManageList(){
     const statusClass = status === "approved"
       ? "status-approved"
       : (status === "rejected" ? "status-rejected" : "status-pending");
-    const isSelf = accountProfile && accountProfile.accountKey === acc.accountKey;
-    const selfBadge = isSelf ? `<span class="visibility-badge" style="margin-left:6px;">自分</span>` : "";
-    const idText = acc.userId ? `ID: ${escapeHtml(acc.userId)}` : "ID: 未設定";
 
     return `
       <div class="account-row">
         <div class="account-row-info">
           <div>
-            <strong>${escapeHtml(acc.name || "名称未設定")}</strong>${selfBadge}
+            <strong>${escapeHtml(acc.userId || "ID未設定")}</strong>
             <span class="status-pill ${statusClass}" style="margin-left:8px;">${statusLabelText(status)}</span>
           </div>
-          <div style="font-size:12.5px; color:var(--text-muted);">${idText}</div>
+          <div style="font-size:12.5px; color:var(--text-muted);">メール: ${escapeHtml(acc.email || "未設定")}</div>
         </div>
         <div class="account-row-actions">
           <button class="success" onclick="setAccountStatus('${escapeHtml(acc.accountKey)}', 'approved')">許可</button>
@@ -1224,12 +1248,7 @@ window.setAccountStatus = async function(accountKey, newStatus){
   accountsMap[accountKey].updatedAt = Date.now();
   localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
 
-  if(accountProfile && accountProfile.accountKey === accountKey){
-    accountProfile.status = newStatus;
-    localStorage.setItem("accountProfile", JSON.stringify(accountProfile));
-    renderAccountSummary();
-  }
-
+  renderAccountSummary();
   renderAccountManageList();
   applyAccountAccessGate();
 
@@ -1261,59 +1280,60 @@ window.deleteAccountRecord = async function(accountKey){
 function renderAccountSummary(){
   const summaryEl = document.getElementById("accountSummary");
   if(!summaryEl) return;
-  if(accountProfile && accountProfile.name){
+  if(currentSessionAccount && currentSessionAccount.userId && currentSessionAccount.email){
     const status = getCurrentAccountStatus();
-    const idLine = accountProfile.userId ? `<br>ユーザーID: ${escapeHtml(accountProfile.userId)}` : "";
-    summaryEl.innerHTML = `ニックネーム: <strong>${escapeHtml(accountProfile.name)}</strong>${idLine}<br>アクセス状態: <strong>${statusLabelText(status)}</strong>`;
+    summaryEl.innerHTML = `ユーザーID: <strong>${escapeHtml(currentSessionAccount.userId)}</strong><br>メールアドレス: <strong>${escapeHtml(currentSessionAccount.email)}</strong><br>アクセス状態: <strong>${statusLabelText(status)}</strong>`;
   }else{
-    summaryEl.textContent = "未設定";
+    summaryEl.textContent = "未入力";
   }
 }
 
 window.openAccountSetupModal = function(isInitialFlow){
   showWelcomeAfterAccount = Boolean(isInitialFlow);
-  document.getElementById("accountModalTitle").textContent = isInitialFlow ? "初回アカウント設定" : "アカウント設定の編集";
-  document.getElementById("accountSaveBtn").textContent = isInitialFlow ? "設定して次へ" : "保存する";
+  document.getElementById("accountModalTitle").textContent = isInitialFlow ? "アカウント入力" : "アカウント設定の編集";
+  document.getElementById("accountSaveBtn").textContent = isInitialFlow ? "次へ進む" : "保存する";
   document.getElementById("accountCancelBtn").style.display = isInitialFlow ? "none" : "inline-block";
 
-  document.getElementById("accountNameInput").value = (accountProfile && accountProfile.name) ? accountProfile.name : "";
-  document.getElementById("accountIdInput").value = (accountProfile && accountProfile.userId) ? accountProfile.userId : "";
+  document.getElementById("accountIdInput").value = (currentSessionAccount && currentSessionAccount.userId) ? currentSessionAccount.userId : "";
+  document.getElementById("accountEmailInput").value = (currentSessionAccount && currentSessionAccount.email) ? currentSessionAccount.email : "";
   document.getElementById("accountThemeSelect").value = document.body.classList.contains("light") ? "light" : "dark";
 
   document.getElementById("accountSetupModalBg").style.display = "flex";
 };
 
 window.closeAccountSetupModal = function(){
-  if(showWelcomeAfterAccount && (!accountProfile || !accountProfile.name)){
-    alert("ニックネームを入力してアカウント設定を完了してください");
+  if(showWelcomeAfterAccount && (!currentSessionAccount || !currentSessionAccount.userId || !currentSessionAccount.email)){
+    alert("ユーザーIDとメールアドレスを入力してください");
     return;
   }
   document.getElementById("accountSetupModalBg").style.display = "none";
 };
 
 window.saveAccountSetup = async function(){
-  const name = document.getElementById("accountNameInput").value.trim();
   const userId = document.getElementById("accountIdInput").value.trim();
+  const email = document.getElementById("accountEmailInput").value.trim();
   const theme = document.getElementById("accountThemeSelect").value;
 
-  if(!name){
-    alert("ニックネームを入力してください");
+  if(!userId || !email){
+    alert("ユーザーIDとメールアドレスの両方を入力してください");
     return;
   }
 
-  const accountKey = (accountProfile && accountProfile.accountKey) ? accountProfile.accountKey : generateAccountKey();
-  const currentStatus = getCurrentAccountStatus();
-  const status = currentStatus === "unregistered" ? "pending" : currentStatus;
+  /* 最新のクラウド登録状態を取得してから判定 */
+  try{
+    const accSnap = await get(ref(db, "accounts"));
+    if(accSnap.exists()){
+      accountsMap = accSnap.val() || {};
+      localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
+    }
+  }catch(e){
+    console.warn("クラウド照合エラー:", e);
+  }
 
-  accountProfile = {
-    accountKey,
-    name,
+  currentSessionAccount = {
     userId,
-    status,
-    createdAt: (accountProfile && accountProfile.createdAt) || Date.now(),
-    updatedAt: Date.now()
+    email
   };
-  localStorage.setItem("accountProfile", JSON.stringify(accountProfile));
 
   if(theme === "light"){
     document.body.classList.add("light");
@@ -1323,11 +1343,14 @@ window.saveAccountSetup = async function(){
     localStorage.setItem("theme", "dark");
   }
 
-  await syncCurrentAccountToCloud();
+  const matched = findMatchingAccountRecord(userId, email);
+  if(!matched){
+    await syncCurrentAccountToCloud();
+  }
+
   renderAccountSummary();
   renderAccountManageList();
   document.getElementById("accountSetupModalBg").style.display = "none";
-
   applyAccountAccessGate();
 
   if(showWelcomeAfterAccount){
@@ -1990,7 +2013,7 @@ function activateAdminMode(){
 
 /* パスワード認証 */
 window.checkPass = function(){
-  if(document.getElementById("passInput").value==="0829"){
+  if(document.getElementById("passInput").value === ADMIN_PASS){
     activateAdminMode();
     alert("認証成功");
   }else{
@@ -2000,7 +2023,7 @@ window.checkPass = function(){
 
 /* ブロック画面からの管理者認証 */
 window.unlockGateAsAdmin = function(){
-  if(document.getElementById("gateAdminPassInput").value==="0829"){
+  if(document.getElementById("gateAdminPassInput").value === ADMIN_PASS){
     activateAdminMode();
     showSection("settings");
     alert("管理者として認証しました");
@@ -2244,10 +2267,6 @@ onValue(ref(db,"appVersion"), snap=>{
 onValue(ref(db,"accounts"), snap=>{
   accountsMap = snap.val() || {};
   localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
-  if(accountProfile && accountProfile.accountKey && accountsMap[accountProfile.accountKey]){
-    accountProfile.status = accountsMap[accountProfile.accountKey].status || accountProfile.status;
-    localStorage.setItem("accountProfile", JSON.stringify(accountProfile));
-  }
   renderAccountSummary();
   renderAccountManageList();
   applyAccountAccessGate();
@@ -2265,25 +2284,14 @@ if(localStorage.getItem("theme")==="light"){
 
 window.matchMedia("(display-mode: standalone)").addEventListener("change", renderAppVersionUI);
 
-/* 初期化：未設定ならアカウント設定を先に表示し、完了後に許可状態を確認して説明を表示 */
+/* 初期化：毎回アカウント設定（ユーザーID・メールアドレス入力）から開始 */
 renderAccountSummary();
-if(!accountProfile || !accountProfile.name){
-  openAccountSetupModal(true);
-}else{
-  applyAccountAccessGate();
-  if(getCurrentAccountStatus() === "approved"){
-    openWelcomeModal();
-  }
-}
-
 renderAppVersionUI();
 updateNotifBadge();
-signInAnonymously(auth).then(async ()=>{
-  await syncCurrentAccountToCloud();
-  await cloudLoad();
-});
 render();
 renderAnnouncements();
+openAccountSetupModal(true);
+signInAnonymously(auth).then(()=>cloudLoad());
 </script>
 
 </body>
