@@ -117,11 +117,11 @@ header {
   box-shadow:0 2px 6px rgba(255, 59, 48, 0.5);
 }
 
-/* 路線・カテゴリナビゲーション */
+/* 路線・カテゴリナビゲーション（コンパクト共通サイズ） */
 .nav {
   display:flex;
-  gap:8px;
-  padding:12px 16px;
+  gap:5px;
+  padding:8px 10px;
   background:var(--bg-surface);
   border-bottom:1px solid var(--border-subtle);
   justify-content:center;
@@ -136,22 +136,23 @@ header {
   display:inline-flex;
   flex-direction:column;
   align-items:center;
-  gap:4px;
+  gap:2px;
 }
 
 .nav button {
-  width:112px;
-  height:38px;
-  padding:0 8px;
+  width:82px;
+  height:30px;
+  padding:0 4px;
   border:1px solid rgba(255, 255, 255, 0.14);
   border-radius:999px;
   cursor:pointer;
   color:#fff;
-  font-size:14px;
+  font-size:12px;
   font-weight:700;
   display:inline-flex;
   align-items:center;
   justify-content:center;
+  flex-shrink:0;
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
@@ -187,13 +188,13 @@ body.light #nav-settings {
 }
 
 .nav button.active {
-  box-shadow:0 0 0 2px var(--bg-main), 0 0 0 4px #38bdf8, 0 6px 14px rgba(56, 189, 248, 0.35);
+  box-shadow:0 0 0 2px var(--bg-main), 0 0 0 3px #38bdf8, 0 4px 10px rgba(56, 189, 248, 0.35);
   transform:translateY(-1px);
 }
 
 .app-version-label {
   display:none;
-  font-size:11px;
+  font-size:10px;
   font-weight:700;
   color:var(--text-muted);
   letter-spacing:0.04em;
@@ -810,10 +811,22 @@ body.light .welcome-link {
   .notif-btn {
     right:10px;
   }
+  .nav {
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0, 1fr));
+    gap:5px;
+    padding:7px 8px;
+  }
+  .nav-item-group {
+    width:100%;
+    min-width:0;
+  }
   .nav button {
-    width:104px;
-    height:36px;
-    font-size:13px;
+    width:100%;
+    min-width:0;
+    height:28px;
+    padding:0 3px;
+    font-size:11.5px;
   }
   .item {
     flex-direction:column;
@@ -951,12 +964,6 @@ body.light .welcome-link {
 
     <label class="field-label" for="accountEmailInput">メールアドレス（必須）</label>
     <input id="accountEmailInput" type="email" placeholder="例：user@example.com">
-
-    <label class="field-label" for="accountThemeSelect">表示テーマ</label>
-    <select id="accountThemeSelect">
-      <option value="dark">ダークモード</option>
-      <option value="light">ライトモード</option>
-    </select>
 
     <div class="modal-buttons">
       <button id="accountCancelBtn" class="gray" style="display:none;" onclick="closeAccountSetupModal()">閉じる</button>
@@ -1316,7 +1323,6 @@ window.openAccountSetupModal = function(isInitialFlow){
 
   document.getElementById("accountIdInput").value = (currentSessionAccount && currentSessionAccount.userId) ? currentSessionAccount.userId : "";
   document.getElementById("accountEmailInput").value = (currentSessionAccount && currentSessionAccount.email) ? currentSessionAccount.email : "";
-  document.getElementById("accountThemeSelect").value = document.body.classList.contains("light") ? "light" : "dark";
 
   document.getElementById("accountSetupModalBg").style.display = "flex";
 };
@@ -1332,7 +1338,6 @@ window.closeAccountSetupModal = function(){
 window.saveAccountSetup = async function(){
   const userId = document.getElementById("accountIdInput").value.trim();
   const email = document.getElementById("accountEmailInput").value.trim();
-  const theme = document.getElementById("accountThemeSelect").value;
 
   if(!userId || !email){
     alert("ユーザーIDとメールアドレスの両方を入力してください");
@@ -1354,14 +1359,6 @@ window.saveAccountSetup = async function(){
     userId,
     email
   };
-
-  if(theme === "light"){
-    document.body.classList.add("light");
-    localStorage.setItem("theme", "light");
-  }else{
-    document.body.classList.remove("light");
-    localStorage.setItem("theme", "dark");
-  }
 
   const matched = findMatchingAccountRecord(userId, email);
   if(!matched){
