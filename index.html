@@ -117,20 +117,25 @@ header {
   box-shadow:0 2px 6px rgba(255, 59, 48, 0.5);
 }
 
+/* スクロール時にカテゴリーと検索バーをまとめて固定するエリア */
+.sticky-top-group {
+  position:sticky;
+  top:0;
+  z-index:50;
+  background:var(--bg-surface);
+  border-bottom:1px solid var(--border-subtle);
+  backdrop-filter:blur(10px);
+  box-shadow:0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
 /* 路線・カテゴリナビゲーション */
 .nav {
   display:flex;
   gap:8px;
   padding:12px 16px;
-  background:var(--bg-surface);
-  border-bottom:1px solid var(--border-subtle);
   justify-content:center;
   flex-wrap:wrap;
   align-items:center;
-  position:sticky;
-  top:0;
-  z-index:50;
-  backdrop-filter:blur(10px);
 }
 
 .nav-item-group {
@@ -186,7 +191,7 @@ body.light #nav-settings {
   transform:translateY(-1px);
 }
 
-/* アプリ表示時のバージョンラベル（ボタンサイズや配置に影響しないよう絶対配置） */
+/* アプリ表示時のバージョンラベル（上で半角・下で小さく2段表示） */
 .app-version-label {
   display:none;
   position:absolute;
@@ -194,34 +199,44 @@ body.light #nav-settings {
   left:50%;
   transform:translateX(-50%);
   margin-top:2px;
-  font-size:10px;
-  font-weight:700;
+  text-align:center;
   color:var(--text-muted);
-  letter-spacing:0.04em;
-  line-height:1;
+  line-height:1.1;
   white-space:nowrap;
   pointer-events:none;
 }
 
-.section {
-  display:none;
-  padding:18px 16px 36px;
+.app-version-top {
+  display:block;
+  font-size:10px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0.02em;
+}
+
+.app-version-sub {
+  display:block;
+  font-size:7.5px;
+  font-weight:600;
+  opacity:0.8;
+  letter-spacing:0.04em;
+}
+
+/* 固定検索バーコンテナ */
+.sticky-search-wrap {
   max-width:980px;
   margin:0 auto;
+  padding:0 16px 12px;
 }
-.section.active { display:block; }
 
-/* 検索バー */
 #searchInput {
   width:100%;
-  padding:12px 16px;
-  margin-bottom:16px;
+  padding:11px 16px;
   border-radius:12px;
   border:1px solid var(--border-subtle);
-  background:var(--bg-surface);
+  background:var(--bg-elevated);
   color:var(--text-main);
   font-size:15px;
-  box-shadow:var(--shadow-card);
   outline:none;
   transition:border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -234,6 +249,14 @@ body.light #nav-settings {
 #searchInput::placeholder {
   color:var(--text-muted);
 }
+
+.section {
+  display:none;
+  padding:18px 16px 36px;
+  max-width:980px;
+  margin:0 auto;
+}
+.section.active { display:block; }
 
 /* URLカード・お知らせカード */
 .item {
@@ -832,6 +855,13 @@ body.light .welcome-link {
     font-size:14px;
     flex-shrink:1;
   }
+  .sticky-search-wrap {
+    padding:0 16px 10px;
+  }
+  #searchInput {
+    padding:10px 14px;
+    font-size:14px;
+  }
   .item {
     flex-direction:column;
   }
@@ -866,26 +896,32 @@ body.light .welcome-link {
     </button>
   </header>
 
-  <div class="nav">
-    <button id="nav-all" class="active" onclick="setCategory('all')">すべて</button>
-    <button id="nav-keio" onclick="setCategory('京王')">京王</button>
-    <button id="nav-jr" onclick="setCategory('JR')">JR</button>
-    <button id="nav-ote" onclick="setCategory('大手私鉄')">大手私鉄</button>
-    <button id="nav-chika" onclick="setCategory('地下鉄')">地下鉄</button>
-    <button id="nav-etc" onclick="setCategory('その他')">その他</button>
-    <button id="nav-material" onclick="setCategory('材料')">材料</button>
-    <button id="nav-data" onclick="setCategory('資料')">資料</button>
-    <button id="nav-fav" onclick="setCategory('よく使う')">よく使う</button>
-    <span class="nav-item-group">
-      <button id="nav-settings" onclick="showSection('settings')">設定</button>
-      <span id="appVersionLabel" class="app-version-label">v0.0.1</span>
-    </span>
+  <div class="sticky-top-group">
+    <div class="nav">
+      <button id="nav-all" class="active" onclick="setCategory('all')">すべて</button>
+      <button id="nav-keio" onclick="setCategory('京王')">京王</button>
+      <button id="nav-jr" onclick="setCategory('JR')">JR</button>
+      <button id="nav-ote" onclick="setCategory('大手私鉄')">大手私鉄</button>
+      <button id="nav-chika" onclick="setCategory('地下鉄')">地下鉄</button>
+      <button id="nav-etc" onclick="setCategory('その他')">その他</button>
+      <button id="nav-material" onclick="setCategory('材料')">材料</button>
+      <button id="nav-data" onclick="setCategory('資料')">資料</button>
+      <button id="nav-fav" onclick="setCategory('よく使う')">よく使う</button>
+      <span class="nav-item-group">
+        <button id="nav-settings" onclick="showSection('settings')">設定</button>
+        <span id="appVersionLabel" class="app-version-label">
+          <span id="appVersionTop" class="app-version-top">v0.0.1</span>
+          <span class="app-version-sub">version</span>
+        </span>
+      </span>
+    </div>
+
+    <div id="stickySearchWrap" class="sticky-search-wrap">
+      <input id="searchInput" placeholder="タイトル検索" oninput="searchTitle()">
+    </div>
   </div>
 
   <section id="section-urls" class="section active">
-    <input id="searchInput" placeholder="タイトル検索"
-           oninput="searchTitle()">
-
     <div id="urlList"></div>
   </section>
 
@@ -1386,9 +1422,13 @@ function isStandaloneApp(){
   return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
 
-/* バージョン文字列の整形 */
+/* バージョン文字列の整形（半角英数字・ドット・ハイフン中心） */
 function sanitizeVersionText(ver){
-  return String(ver || "").trim().replace(/^v/i, "") || "0.0.1";
+  const cleaned = String(ver || "")
+    .trim()
+    .replace(/^v/i, "")
+    .replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+  return cleaned || "0.0.1";
 }
 
 let appVersion = sanitizeVersionText(localStorage.getItem("appVersion") || "0.0.1");
@@ -1396,12 +1436,15 @@ let appVersion = sanitizeVersionText(localStorage.getItem("appVersion") || "0.0.
 function renderAppVersionUI(){
   const standalone = isStandaloneApp();
   const labelEl = document.getElementById("appVersionLabel");
+  const topEl = document.getElementById("appVersionTop");
   const cardEl = document.getElementById("versionUpdateCard");
   const curTextEl = document.getElementById("currentVersionText");
   const inputEl = document.getElementById("versionInput");
 
+  if(topEl){
+    topEl.textContent = `v${appVersion}`;
+  }
   if(labelEl){
-    labelEl.textContent = `v${appVersion}`;
     labelEl.style.display = standalone ? "block" : "none";
   }
   if(cardEl){
@@ -1896,12 +1939,15 @@ window.showSection = function(name){
   document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
   document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
 
+  const searchWrap = document.getElementById("stickySearchWrap");
   if(name==="settings"){
     document.getElementById("section-settings").classList.add("active");
     document.getElementById("nav-settings").classList.add("active");
+    if(searchWrap) searchWrap.style.display = "none";
   }else{
     document.getElementById("section-urls").classList.add("active");
     document.getElementById(navIdForCategory(currentCategory)).classList.add("active");
+    if(searchWrap) searchWrap.style.display = "block";
   }
 };
 
