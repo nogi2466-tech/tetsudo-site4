@@ -12,6 +12,7 @@
   --color-jr:#22c55e;
   --color-ote:#f94d1c;
   --color-chika:#2563eb;
+  --color-voice:#06b6d4;
   --color-etc:#cbd5e1;
   --color-material:#f97316;
   --color-data:#facc15;
@@ -138,13 +139,6 @@ header {
   align-items:center;
 }
 
-.nav-item-group {
-  position:relative;
-  display:inline-flex;
-  flex-direction:column;
-  align-items:center;
-}
-
 .nav button {
   padding:8px 16px;
   border:1px solid rgba(255, 255, 255, 0.14);
@@ -168,6 +162,7 @@ header {
 #nav-jr { background:var(--color-jr); color:#062814; }
 #nav-ote { background:var(--color-ote); color:#fff; }
 #nav-chika { background:var(--color-chika); color:#fff; }
+#nav-voice { background:var(--color-voice); color:#06252c; }
 #nav-etc { background:var(--color-etc); color:#0f172a; }
 #nav-material { background:var(--color-material); color:#1f1200; }
 #nav-data { background:var(--color-data); color:#1f1800; }
@@ -191,35 +186,35 @@ body.light #nav-settings {
   transform:translateY(-1px);
 }
 
-/* アプリ表示時のバージョンラベル（上で半角・下で小さく2段表示） */
+/* アプリ表示時のバージョンラベル（画面全体の右下・薄い色で透ける表示） */
 .app-version-label {
   display:none;
-  position:absolute;
-  top:100%;
-  left:50%;
-  transform:translateX(-50%);
-  margin-top:2px;
-  text-align:center;
-  color:var(--text-muted);
-  line-height:1.1;
+  position:fixed;
+  right:14px;
+  bottom:10px;
+  z-index:40;
+  text-align:right;
+  color:var(--text-main);
+  opacity:0.32;
+  line-height:1.15;
   white-space:nowrap;
   pointer-events:none;
+  user-select:none;
 }
 
 .app-version-top {
   display:block;
-  font-size:10px;
+  font-size:12px;
   font-weight:700;
   font-variant-numeric:tabular-nums;
-  letter-spacing:0.02em;
+  letter-spacing:0.03em;
 }
 
 .app-version-sub {
   display:block;
-  font-size:7.5px;
+  font-size:8.5px;
   font-weight:600;
-  opacity:0.8;
-  letter-spacing:0.04em;
+  letter-spacing:0.06em;
 }
 
 /* 固定検索バーコンテナ */
@@ -252,7 +247,7 @@ body.light #nav-settings {
 
 .section {
   display:none;
-  padding:18px 16px 36px;
+  padding:18px 16px 48px;
   max-width:980px;
   margin:0 auto;
 }
@@ -844,9 +839,6 @@ body.light .welcome-link {
     flex-wrap:wrap;
     align-items:center;
   }
-  .nav-item-group {
-    width:auto;
-  }
   .nav button {
     width:auto;
     min-width:0;
@@ -903,17 +895,12 @@ body.light .welcome-link {
       <button id="nav-jr" onclick="setCategory('JR')">JR</button>
       <button id="nav-ote" onclick="setCategory('大手私鉄')">大手私鉄</button>
       <button id="nav-chika" onclick="setCategory('地下鉄')">地下鉄</button>
+      <button id="nav-voice" onclick="setCategory('音声')">音声</button>
       <button id="nav-etc" onclick="setCategory('その他')">その他</button>
       <button id="nav-material" onclick="setCategory('材料')">材料</button>
       <button id="nav-data" onclick="setCategory('資料')">資料</button>
       <button id="nav-fav" onclick="setCategory('よく使う')">よく使う</button>
-      <span class="nav-item-group">
-        <button id="nav-settings" onclick="showSection('settings')">設定</button>
-        <span id="appVersionLabel" class="app-version-label">
-          <span id="appVersionTop" class="app-version-top">v0.0.1</span>
-          <span class="app-version-sub">version</span>
-        </span>
-      </span>
+      <button id="nav-settings" onclick="showSection('settings')">設定</button>
     </div>
 
     <div id="stickySearchWrap" class="sticky-search-wrap">
@@ -976,6 +963,11 @@ body.light .welcome-link {
       <button class="primary" onclick="setCustomAppVersion()">バージョンを反映</button>
     </div>
   </section>
+
+  <span id="appVersionLabel" class="app-version-label">
+    <span id="appVersionTop" class="app-version-top">v0.0.1</span>
+    <span class="app-version-sub">version</span>
+  </span>
 </div>
 
 <!-- 許可待ち・拒否アカウント用ブロック画面 -->
@@ -1100,6 +1092,7 @@ body.light .welcome-link {
         <option value="JR">JR</option>
         <option value="大手私鉄">大手私鉄</option>
         <option value="地下鉄">地下鉄</option>
+        <option value="音声">音声</option>
         <option value="その他">その他</option>
         <option value="材料">材料</option>
         <option value="資料">資料</option>
@@ -1591,6 +1584,7 @@ const READING_DICT = [
   ["京王", "けいおう"],
   ["地下鉄", "ちかてつ"],
   ["大手私鉄", "おおてしてつ"],
+  ["音声", "おんせい"],
   ["その他", "そのた"],
   ["材料", "ざいりょう"],
   ["資料", "しりょう"],
@@ -1927,6 +1921,7 @@ function navIdForCategory(cat){
     "JR":"nav-jr",
     "大手私鉄":"nav-ote",
     "地下鉄":"nav-chika",
+    "音声":"nav-voice",
     "その他":"nav-etc",
     "材料":"nav-material",
     "資料":"nav-data",
@@ -1965,6 +1960,7 @@ function categoryBorderColor(cat){
     "JR":"var(--color-jr)",
     "大手私鉄":"var(--color-ote)",
     "地下鉄":"var(--color-chika)",
+    "音声":"var(--color-voice)",
     "その他":"var(--color-etc)",
     "材料":"var(--color-material)",
     "資料":"var(--color-data)",
