@@ -12,8 +12,8 @@
   --color-jr:#22c55e;
   --color-ote:#f94d1c;
   --color-chika:#2563eb;
-  --color-voice:#06b6d4;
   --color-etc:#cbd5e1;
+  --color-voice:#06b6d4;
   --color-material:#f97316;
   --color-data:#facc15;
   --color-fav:#8b5cf6;
@@ -104,20 +104,6 @@ header {
   left:14px;
 }
 
-.notif-btn {
-  right:14px;
-}
-
-.notif-badge {
-  background:#ff3b30;
-  color:#fff;
-  font-size:11px;
-  font-weight:800;
-  padding:1px 7px;
-  border-radius:999px;
-  box-shadow:0 2px 6px rgba(255, 59, 48, 0.5);
-}
-
 /* スクロール時にカテゴリーと検索バーをまとめて固定するエリア */
 .sticky-top-group {
   position:sticky;
@@ -162,8 +148,8 @@ header {
 #nav-jr { background:var(--color-jr); color:#062814; }
 #nav-ote { background:var(--color-ote); color:#fff; }
 #nav-chika { background:var(--color-chika); color:#fff; }
-#nav-voice { background:var(--color-voice); color:#06252c; }
 #nav-etc { background:var(--color-etc); color:#0f172a; }
+#nav-voice { background:var(--color-voice); color:#06252c; }
 #nav-material { background:var(--color-material); color:#1f1200; }
 #nav-data { background:var(--color-data); color:#1f1800; }
 #nav-fav { background:var(--color-fav); color:#fff; }
@@ -614,7 +600,7 @@ body.light .status-pending {
   font-weight:800;
 }
 
-.modal.notif-modal {
+.modal.info-modal {
   max-width:740px;
 }
 
@@ -775,61 +761,6 @@ body.light .welcome-link {
   border-color:rgba(2, 132, 199, 0.25);
 }
 
-.notif-table-wrap {
-  width:100%;
-  overflow-x:auto;
-  margin:12px 0 16px;
-  border-radius:10px;
-  border:1px solid var(--border-subtle);
-}
-
-.notif-table {
-  width:100%;
-  border-collapse:collapse;
-  font-size:14px;
-  text-align:left;
-}
-
-.notif-table th,
-.notif-table td {
-  padding:11px 10px;
-  border-bottom:1px solid var(--border-subtle);
-  vertical-align:top;
-}
-
-.notif-table th {
-  background:var(--bg-elevated);
-  color:var(--text-muted);
-  font-weight:700;
-  white-space:nowrap;
-}
-
-.notif-table tr:last-child td {
-  border-bottom:none;
-}
-
-.tag-add {
-  display:inline-block;
-  padding:3px 9px;
-  border-radius:999px;
-  background:#16a34a;
-  color:#fff;
-  font-size:12px;
-  font-weight:800;
-  white-space:nowrap;
-}
-
-.tag-update {
-  display:inline-block;
-  padding:3px 9px;
-  border-radius:999px;
-  background:#0284c7;
-  color:#fff;
-  font-size:12px;
-  font-weight:800;
-  white-space:nowrap;
-}
-
 .account-summary-box {
   background:var(--bg-elevated);
   border:1px solid var(--border-subtle);
@@ -851,9 +782,6 @@ body.light .welcome-link {
   }
   .info-btn {
     left:10px;
-  }
-  .notif-btn {
-    right:10px;
   }
   .nav {
     display:flex;
@@ -906,10 +834,6 @@ body.light .welcome-link {
     </button>
     <span>tetsudo-site4</span>
     <span class="header-sub">RAILWAY URL &amp; ARCHIVE BOARD</span>
-    <button class="notif-btn header-btn" onclick="openNotifModal()">
-      <span>通知</span>
-      <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
-    </button>
   </header>
 
   <div class="sticky-top-group">
@@ -919,8 +843,8 @@ body.light .welcome-link {
       <button id="nav-jr" onclick="setCategory('JR')">JR</button>
       <button id="nav-ote" onclick="setCategory('大手私鉄')">大手私鉄</button>
       <button id="nav-chika" onclick="setCategory('地下鉄')">地下鉄</button>
-      <button id="nav-voice" onclick="setCategory('音声')">音声</button>
       <button id="nav-etc" onclick="setCategory('その他')">その他</button>
+      <button id="nav-voice" onclick="setCategory('音声')">音声</button>
       <button id="nav-material" onclick="setCategory('材料')">材料</button>
       <button id="nav-data" onclick="setCategory('資料')">資料</button>
       <button id="nav-fav" onclick="setCategory('よく使う')">よく使う</button>
@@ -1035,7 +959,7 @@ body.light .welcome-link {
 
 <!-- お知らせポップアップ -->
 <div id="infoModalBg" class="modal-bg">
-  <div class="modal notif-modal">
+  <div class="modal info-modal">
     <h3>お知らせ</h3>
     <div id="infoListBody"></div>
     <div class="modal-buttons">
@@ -1076,30 +1000,6 @@ body.light .welcome-link {
   </div>
 </div>
 
-<!-- 通知ポップアップ -->
-<div id="notifModalBg" class="modal-bg">
-  <div class="modal notif-modal">
-    <h3>直近1週間の追加・更新履歴</h3>
-    <div class="notif-table-wrap">
-      <table class="notif-table">
-        <thead>
-          <tr>
-            <th>カテゴリ</th>
-            <th>タイトル</th>
-            <th>詳細</th>
-            <th>追加・更新</th>
-          </tr>
-        </thead>
-        <tbody id="notifListBody"></tbody>
-      </table>
-    </div>
-    <div class="modal-buttons">
-      <button id="clearNotifBtn" class="danger" style="display:none;" onclick="clearLogs()">履歴を削除</button>
-      <button class="primary" onclick="closeNotifModal()">閉じる</button>
-    </div>
-  </div>
-</div>
-
 <!-- 新規追加・編集モーダル（URL／お知らせ） -->
 <div id="modalBg" class="modal-bg">
   <div class="modal">
@@ -1122,8 +1022,8 @@ body.light .welcome-link {
         <option value="JR">JR</option>
         <option value="大手私鉄">大手私鉄</option>
         <option value="地下鉄">地下鉄</option>
-        <option value="音声">音声</option>
         <option value="その他">その他</option>
+        <option value="音声">音声</option>
         <option value="材料">材料</option>
         <option value="資料">資料</option>
         <option value="よく使う">よく使う</option>
@@ -1166,11 +1066,8 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase();
 const auth = getAuth();
 
-/* 1週間（7日）のミリ秒 */
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-/* カテゴリー一覧とボタンID対応 */
-const CATEGORY_LIST = ["京王", "JR", "大手私鉄", "地下鉄", "音声", "その他", "材料", "資料", "よく使う"];
+/* カテゴリー一覧とボタンID対応（その他と材料の間に音声を配置） */
+const CATEGORY_LIST = ["京王", "JR", "大手私鉄", "地下鉄", "その他", "音声", "材料", "資料", "よく使う"];
 
 function categoryBtnId(cat){
   return {
@@ -1178,8 +1075,8 @@ function categoryBtnId(cat){
     "JR":"nav-jr",
     "大手私鉄":"nav-ote",
     "地下鉄":"nav-chika",
-    "音声":"nav-voice",
     "その他":"nav-etc",
+    "音声":"nav-voice",
     "材料":"nav-material",
     "資料":"nav-data",
     "よく使う":"nav-fav"
@@ -1595,15 +1492,6 @@ window.closeWelcomeModal = function(){
   document.getElementById("welcomeModalBg").style.display = "none";
 };
 
-/* 1週間以内の履歴に絞る（1週間経過したものは削除） */
-function pruneExpiredLogs(logs){
-  const now = Date.now();
-  return (Array.isArray(logs) ? logs : []).filter(log => {
-    const ts = Number(log && log.id ? log.id : 0);
-    return ts > 0 && (now - ts) <= ONE_WEEK_MS;
-  });
-}
-
 /* データの正規化（登録日時を保持） */
 function normalizeUrls(rawList){
   return (Array.isArray(rawList) ? rawList : []).map((item, idx) => ({
@@ -1627,9 +1515,6 @@ function normalizeAnnouncements(rawList){
 /* ローカルデータ */
 let urls = normalizeUrls(JSON.parse(localStorage.getItem("urls") || "[]"));
 let announcements = normalizeAnnouncements(JSON.parse(localStorage.getItem("announcements") || "[]"));
-let updateLogs = pruneExpiredLogs(JSON.parse(localStorage.getItem("updateLogs") || "[]"));
-localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
-let lastSeenLogId = Number(localStorage.getItem("lastSeenLogId") || "0");
 
 let currentCategory = "all";
 let editTarget = null; // { type: "url" | "announcement", index: number } | null
@@ -1692,8 +1577,8 @@ const READING_DICT = [
   ["京王", "けいおう"],
   ["地下鉄", "ちかてつ"],
   ["大手私鉄", "おおてしてつ"],
-  ["音声", "おんせい"],
   ["その他", "そのた"],
+  ["音声", "おんせい"],
   ["材料", "ざいりょう"],
   ["資料", "しりょう"],
   ["よく使う", "よくつかう"],
@@ -1744,7 +1629,7 @@ function toGojuonBaseChar(ch){
     "ふ":"ふ", "ぶ":"ふ", "ぷ":"ふ",
     "へ":"へ", "べ":"へ", "ぺ":"へ",
     "ほ":"ほ", "ぼ":"ほ", "ぽ":"ほ",
-    "ま":"ま", "み":"ま", "む":"み", "め":"め", "も":"も",
+    "ま":"ま", "み":"み", "む":"む", "め":"め", "も":"も",
     "ゃ":"や", "や":"や",
     "ゅ":"ゆ", "ゆ":"ゆ",
     "ょ":"よ", "よ":"よ",
@@ -1929,92 +1814,6 @@ window.removeAnnouncement = function(index){
   renderAnnouncements();
 };
 
-/* 通知バッジ更新 */
-function updateNotifBadge(){
-  updateLogs = pruneExpiredLogs(updateLogs);
-  localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
-
-  const badge = document.getElementById("notifBadge");
-  const visibleLogs = updateLogs.filter(log => canViewVisibility(log.visibility));
-  const unreadCount = visibleLogs.filter(log => (log.id || 0) > lastSeenLogId).length;
-
-  if(unreadCount > 0){
-    badge.style.display = "inline-block";
-    badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
-  } else {
-    badge.style.display = "none";
-  }
-}
-
-/* 通知一覧描画 */
-function renderNotifications(){
-  updateLogs = pruneExpiredLogs(updateLogs);
-  localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
-
-  const tbody = document.getElementById("notifListBody");
-  const clearBtn = document.getElementById("clearNotifBtn");
-  clearBtn.style.display = isAuthed ? "inline-block" : "none";
-
-  const visibleLogs = updateLogs.filter(log => canViewVisibility(log.visibility));
-  if(visibleLogs.length === 0){
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; opacity:0.7;">直近1週間の追加・更新はありません</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = visibleLogs.map(log => {
-    const detailText = log.action === "更新"
-      ? (log.newDetail || log.detail || "（なし）")
-      : (log.detail || "（なし）");
-
-    const actionBadge = log.action === "更新"
-      ? `<span class="tag-update">更新</span>`
-      : `<span class="tag-add">追加</span>`;
-
-    return `
-      <tr>
-        <td style="white-space:nowrap;">・${escapeHtml(log.category)}</td>
-        <td>${escapeHtml(log.title)}</td>
-        <td>${escapeHtml(detailText)}</td>
-        <td>${actionBadge}</td>
-      </tr>
-    `;
-  }).join("");
-}
-
-/* 通知モーダル開閉 */
-window.openNotifModal = function(){
-  renderNotifications();
-  document.getElementById("notifModalBg").style.display = "flex";
-  updateNotifBadge();
-};
-
-window.closeNotifModal = function(){
-  document.getElementById("notifModalBg").style.display = "none";
-};
-
-window.clearLogs = function(){
-  if(!isAuthed) return;
-  if(!confirm("通知履歴をすべて削除しますか？")) return;
-  updateLogs = [];
-  localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
-  renderNotifications();
-  updateNotifBadge();
-};
-
-/* 履歴追加ヘルパー */
-function pushLog(entry){
-  updateLogs = pruneExpiredLogs(updateLogs);
-  updateLogs.unshift({
-    id: Date.now(),
-    ...entry
-  });
-  if(updateLogs.length > 50){
-    updateLogs = updateLogs.slice(0, 50);
-  }
-  localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
-  updateNotifBadge();
-}
-
 /* タイトル検索 */
 window.searchTitle = function(){
   searchKeyword = document.getElementById("searchInput").value.trim();
@@ -2029,8 +1828,8 @@ function navIdForCategory(cat){
     "JR":"nav-jr",
     "大手私鉄":"nav-ote",
     "地下鉄":"nav-chika",
-    "音声":"nav-voice",
     "その他":"nav-etc",
+    "音声":"nav-voice",
     "材料":"nav-material",
     "資料":"nav-data",
     "よく使う":"nav-fav"
@@ -2071,8 +1870,8 @@ function categoryBorderColor(cat){
     "JR":"var(--color-jr)",
     "大手私鉄":"var(--color-ote)",
     "地下鉄":"var(--color-chika)",
-    "音声":"var(--color-voice)",
     "その他":"var(--color-etc)",
+    "音声":"var(--color-voice)",
     "材料":"var(--color-material)",
     "資料":"var(--color-data)",
     "よく使う":"var(--color-fav)"
@@ -2174,7 +1973,6 @@ window.changeVisibility = function(index, visibility){
   if(!isAuthed) return;
   urls[index].visibility = normalizeVisibility(visibility);
   localStorage.setItem("urls", JSON.stringify(urls));
-  updateNotifBadge();
   render();
 };
 
@@ -2183,7 +1981,6 @@ function activateAdminMode(){
   document.getElementById("passAuthStatus").textContent="認証済み：カテゴリーボタン公開設定・クラウド同期・URL追加公開設定・登録アカウント管理・アプリバージョン設定が利用可能です";
   renderProtectedSettingsUI();
   applyAccountAccessGate();
-  updateNotifBadge();
   render();
   renderAnnouncements();
 }
@@ -2290,13 +2087,6 @@ window.submitModal = function(){
       const prev = announcements[editTarget.index];
       const createdAt = Number(prev.createdAt || prev.id || Date.now());
       announcements[editTarget.index] = { title, url, detail, visibility, createdAt };
-      pushLog({
-        action: "更新",
-        category: "お知らせ",
-        title,
-        newDetail: detail,
-        visibility
-      });
     }else{
       announcements.push({
         title,
@@ -2304,13 +2094,6 @@ window.submitModal = function(){
         detail,
         visibility,
         createdAt: Date.now()
-      });
-      pushLog({
-        action: "追加",
-        category: "お知らせ",
-        title,
-        detail,
-        visibility
       });
     }
     localStorage.setItem("announcements", JSON.stringify(announcements));
@@ -2328,23 +2111,9 @@ window.submitModal = function(){
     const prev = urls[editTarget.index];
     const createdAt = Number(prev.createdAt || prev.id || Date.now());
     urls[editTarget.index] = { title, url, detail, category, visibility, createdAt };
-    pushLog({
-      action: "更新",
-      category,
-      title,
-      newDetail: detail,
-      visibility
-    });
   }else{
     const createdAt = Date.now();
     urls.push({ title, url, detail, category, visibility, createdAt });
-    pushLog({
-      action: "追加",
-      category,
-      title,
-      detail,
-      visibility
-    });
   }
 
   localStorage.setItem("urls",JSON.stringify(urls));
@@ -2364,10 +2133,8 @@ window.removeUrl = function(i){
 
 /* クラウド保存（手動のみ） */
 window.cloudSave = async function(){
-  updateLogs = pruneExpiredLogs(updateLogs);
   await set(ref(db,"urlData"), urls);
   await set(ref(db,"announcements"), announcements);
-  await set(ref(db,"updateLogs"), updateLogs);
   await set(ref(db,"appVersion"), appVersion);
   await set(ref(db,"accounts"), accountsMap);
   await set(ref(db,"categoryVisibility"), categoryVisibility);
@@ -2383,10 +2150,6 @@ window.cloudLoad = async function(){
   const annSnap = await get(ref(db,"announcements"));
   announcements = normalizeAnnouncements(annSnap.val() || []);
   localStorage.setItem("announcements", JSON.stringify(announcements));
-
-  const logSnap = await get(ref(db,"updateLogs"));
-  updateLogs = pruneExpiredLogs(logSnap.val() || []);
-  localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
 
   const verSnap = await get(ref(db,"appVersion"));
   if(verSnap.exists()){
@@ -2409,7 +2172,6 @@ window.cloudLoad = async function(){
   renderAccountSummary();
   renderProtectedSettingsUI();
   applyAccountAccessGate();
-  updateNotifBadge();
   render();
   renderAnnouncements();
   alert("クラウドから受信しました");
@@ -2427,15 +2189,6 @@ onValue(ref(db,"announcements"), snap=>{
   localStorage.setItem("announcements", JSON.stringify(announcements));
   if(document.getElementById("infoModalBg").style.display === "flex"){
     renderAnnouncements();
-  }
-});
-
-onValue(ref(db,"updateLogs"), snap=>{
-  updateLogs = pruneExpiredLogs(snap.val() || []);
-  localStorage.setItem("updateLogs", JSON.stringify(updateLogs));
-  updateNotifBadge();
-  if(document.getElementById("notifModalBg").style.display === "flex"){
-    renderNotifications();
   }
 });
 
@@ -2479,7 +2232,6 @@ window.matchMedia("(display-mode: standalone)").addEventListener("change", rende
 /* 初期化：毎回アカウント設定（ユーザーID・メールアドレス入力）から開始 */
 renderAccountSummary();
 renderProtectedSettingsUI();
-updateNotifBadge();
 render();
 renderAnnouncements();
 openAccountSetupModal(true);
