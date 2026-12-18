@@ -433,6 +433,30 @@ button:active {
   border-color:#38bdf8;
 }
 
+/* カテゴリーボタン公開設定一覧 */
+.cat-vis-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:10px 14px;
+  border-radius:10px;
+  background:var(--bg-elevated);
+  border:1px solid var(--border-subtle);
+  margin-bottom:8px;
+}
+
+.cat-vis-row:last-child {
+  margin-bottom:0;
+}
+
+.cat-vis-row select {
+  margin:0;
+  padding:7px 10px;
+  font-size:13px;
+  font-weight:700;
+}
+
 /* アカウント管理一覧 */
 .account-row {
   display:flex;
@@ -939,6 +963,12 @@ body.light .welcome-link {
     </div>
 
     <!-- パスワード入力後に表示する設定群 -->
+    <div id="categoryVisCard" class="card" style="display:none;">
+      <h3>カテゴリーボタン公開設定</h3>
+      <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">「非公開」にしたカテゴリーボタンは一般画面で非表示になります。</p>
+      <div id="categoryVisibilityList"></div>
+    </div>
+
     <div id="cloudSyncCard" class="card" style="display:none;">
       <h3>クラウド同期</h3>
       <button class="primary" onclick="cloudSave()">クラウド保存</button>
@@ -1138,6 +1168,87 @@ const auth = getAuth();
 
 /* 1週間（7日）のミリ秒 */
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/* カテゴリー一覧とボタンID対応 */
+const CATEGORY_LIST = ["京王", "JR", "大手私鉄", "地下鉄", "音声", "その他", "材料", "資料", "よく使う"];
+
+function categoryBtnId(cat){
+  return {
+    "京王":"nav-keio",
+    "JR":"nav-jr",
+    "大手私鉄":"nav-ote",
+    "地下鉄":"nav-chika",
+    "音声":"nav-voice",
+    "その他":"nav-etc",
+    "材料":"nav-material",
+    "資料":"nav-data",
+    "よく使う":"nav-fav"
+  }[cat] || null;
+}
+
+/* 公開設定の正規化（公開 / 非公開 のみ） */
+function normalizeVisibility(vis){
+  return vis === "非公開" ? "非公開" : "公開";
+}
+
+function normalizeCategoryVisibility(rawObj){
+  const result = {};
+  for(const cat of CATEGORY_LIST){
+    result[cat] = normalizeVisibility(rawObj && rawObj[cat]);
+  }
+  return result;
+}
+
+let categoryVisibility = normalizeCategoryVisibility(JSON.parse(localStorage.getItem("categoryVisibility") || "{}"));
+
+function isCategoryButtonVisible(cat){
+  if(isAuthed) return true;
+  return normalizeVisibility(categoryVisibility[cat]) === "公開";
+}
+
+function renderCategoryButtonsVisibility(){
+  for(const cat of CATEGORY_LIST){
+    const btnId = categoryBtnId(cat);
+    const btn = btnId ? document.getElementById(btnId) : null;
+    if(btn){
+      btn.style.display = isCategoryButtonVisible(cat) ? "inline-block" : "none";
+    }
+  }
+  if(currentCategory !== "all" && !isCategoryButtonVisible(currentCategory)){
+    currentCategory = "all";
+    render();
+  }
+}
+
+function renderCategoryVisibilitySettings(){
+  const card = document.getElementById("categoryVisCard");
+  const listEl = document.getElementById("categoryVisibilityList");
+  if(!card || !listEl) return;
+
+  card.style.display = isAuthed ? "block" : "none";
+  if(!isAuthed) return;
+
+  listEl.innerHTML = CATEGORY_LIST.map(cat => {
+    const cur = normalizeVisibility(categoryVisibility[cat]);
+    return `
+      <div class="cat-vis-row">
+        <strong>${escapeHtml(cat)}</strong>
+        <select aria-label="${escapeHtml(cat)}の公開設定" onchange="changeCategoryVisibility('${escapeHtml(cat)}', this.value)">
+          <option value="公開" ${cur === "公開" ? "selected" : ""}>公開</option>
+          <option value="非公開" ${cur === "非公開" ? "selected" : ""}>非公開</option>
+        </select>
+      </div>
+    `;
+  }).join("");
+}
+
+window.changeCategoryVisibility = function(cat, vis){
+  if(!isAuthed || !CATEGORY_LIST.includes(cat)) return;
+  categoryVisibility[cat] = normalizeVisibility(vis);
+  localStorage.setItem("categoryVisibility", JSON.stringify(categoryVisibility));
+  renderCategoryButtonsVisibility();
+  renderCategoryVisibilitySettings();
+};
 
 /* ユーザーID + メールアドレスから一意キーを生成 */
 function buildAccountKey(userId, email){
@@ -1469,13 +1580,10 @@ window.setCustomAppVersion = function(){
 function renderProtectedSettingsUI(){
   document.getElementById("cloudSyncCard").style.display = isAuthed ? "block" : "none";
   document.getElementById("urlAddCard").style.display = isAuthed ? "block" : "none";
+  renderCategoryButtonsVisibility();
+  renderCategoryVisibilitySettings();
   renderAccountManageList();
   renderAppVersionUI();
-}
-
-/* 公開設定の正規化（公開 / 非公開 のみ） */
-function normalizeVisibility(vis){
-  return vis === "非公開" ? "非公開" : "公開";
 }
 
 /* 最初の説明ポップアップ */
@@ -1948,6 +2056,9 @@ window.showSection = function(name){
 
 /* カテゴリ切り替え */
 window.setCategory = function(cat){
+  if(cat !== "all" && !isCategoryButtonVisible(cat)){
+    cat = "all";
+  }
   currentCategory = cat;
   showSection("urls");
   render();
@@ -2069,7 +2180,7 @@ window.changeVisibility = function(index, visibility){
 
 function activateAdminMode(){
   isAuthed = true;
-  document.getElementById("passAuthStatus").textContent="認証済み：クラウド同期・URL追加公開設定・登録アカウント管理・アプリバージョン設定が利用可能です";
+  document.getElementById("passAuthStatus").textContent="認証済み：カテゴリーボタン公開設定・クラウド同期・URL追加公開設定・登録アカウント管理・アプリバージョン設定が利用可能です";
   renderProtectedSettingsUI();
   applyAccountAccessGate();
   updateNotifBadge();
@@ -2259,6 +2370,7 @@ window.cloudSave = async function(){
   await set(ref(db,"updateLogs"), updateLogs);
   await set(ref(db,"appVersion"), appVersion);
   await set(ref(db,"accounts"), accountsMap);
+  await set(ref(db,"categoryVisibility"), categoryVisibility);
   alert("クラウドに保存しました");
 };
 
@@ -2286,6 +2398,12 @@ window.cloudLoad = async function(){
   if(accSnap.exists()){
     accountsMap = accSnap.val() || {};
     localStorage.setItem("accountsMap", JSON.stringify(accountsMap));
+  }
+
+  const catVisSnap = await get(ref(db,"categoryVisibility"));
+  if(catVisSnap.exists()){
+    categoryVisibility = normalizeCategoryVisibility(catVisSnap.val());
+    localStorage.setItem("categoryVisibility", JSON.stringify(categoryVisibility));
   }
 
   renderAccountSummary();
@@ -2335,6 +2453,15 @@ onValue(ref(db,"accounts"), snap=>{
   renderAccountSummary();
   renderAccountManageList();
   applyAccountAccessGate();
+});
+
+onValue(ref(db,"categoryVisibility"), snap=>{
+  if(snap.exists()){
+    categoryVisibility = normalizeCategoryVisibility(snap.val());
+    localStorage.setItem("categoryVisibility", JSON.stringify(categoryVisibility));
+    renderCategoryButtonsVisibility();
+    renderCategoryVisibilitySettings();
+  }
 });
 
 /* テーマ切り替え */
